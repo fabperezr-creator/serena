@@ -106,6 +106,13 @@ footer{border-top:1.5px solid var(--line)}
 <button class="tab" role="tab" id="t-ali" aria-selected="false">Alimentación</button>
 <button class="tab" role="tab" id="t-alg" aria-selected="false">Alergias</button>
 </div>
+<button class="tab hidden" id="instApp" style="margin-top:12px;background:#2a1d14;color:#f6b93b">⬇ Instalar app en este celular</button>
+<script>
+{let ev=null;const b=document.getElementById('instApp');
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;b.classList.remove('hidden')});
+b.onclick=async()=>{if(!ev)return;ev.prompt();await ev.userChoice;ev=null;b.classList.add('hidden')};
+addEventListener('appinstalled',()=>b.classList.add('hidden'));}
+</script>
 </div></header>
 
 <main>

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Instalar El traductor de Serena</title>
+<meta name="theme-color" content="#f6b93b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fffaf0,#1b130d);--ink:light-dark(#2a1d14,#f6ecdf);--card:light-dark(#fff,#261b13);--line:light-dark(#ecdcc2,#3d2d20);--mut:light-dark(#6d5a4a,#c2ae99);--acc:light-dark(#2457e6,#7fa2ff)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,sans-serif}
+header{background:#f6b93b;color:#2a1d14;padding:28px 20px;text-align:center}
+header img{width:96px;height:96px;border-radius:24px}
+h1{font-size:28px;margin:10px 0 0;line-height:1.1}
+main{max-width:560px;margin:0 auto;padding:20px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px}
+h2{font-size:20px;margin:0 0 8px}
+.big{display:block;width:100%;text-align:center;font:700 18px system-ui,sans-serif;padding:16px;border-radius:14px;border:0;background:var(--acc);color:#fff;text-decoration:none;cursor:pointer;margin:10px 0}
+.big.alt{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+ol{padding-left:22px;margin:8px 0 0}li{margin-bottom:6px}
+.note{color:var(--mut);font-size:15px}
+.hidden{display:none}
+.warn{border-left:4px solid #b3261e;padding:8px 12px;border-radius:8px;background:var(--bg);font-size:15px}
+</style>
+</head>
+<body>
+<header><img src="icons/icon-192.png" alt=""><h1>El traductor de Serena</h1></header>
+<main>
+<div class="card warn hidden" id="inapp">Estás dentro del navegador de otra app (WhatsApp, Gmail, Claude…). Desde aquí no se puede instalar. Toca los <b>⋮</b> o el botón de compartir y elige <b>Abrir en Chrome</b>.</div>
+
+<div class="card" id="pwa">
+<h2>Opción 1 · Instalar desde Chrome (la más fácil)</h2>
+<button class="big hidden" id="inst">Instalar app</button>
+<div id="pwaSteps">
+<ol>
+<li>Abre esta página en <b>Chrome</b>.</li>
+<li>Toca el menú <b>⋮</b> (arriba a la derecha).</li>
+<li>Toca <b>Instalar app</b> (o <b>Agregar a la pantalla principal</b> › <b>Instalar</b>).</li>
+</ol></div>
+<p class="note">Queda como app con su ícono, sin barra del navegador, funciona sin internet y se actualiza sola.</p>
+<p id="done" class="hidden"><b>¡Listo! Busca el ícono «Serena» en tus apps.</b></p>
+</div>
+
+<div class="card">
+<h2>Opción 2 · Descargar la APK</h2>
+<a class="big alt" href="https://github.com/fabperezr-creator/serena/releases/latest/download/Serena.apk">Descargar Serena.apk</a>
+<ol>
+<li>Si Chrome avisa que el archivo puede ser dañino, toca <b>Descargar de todos modos</b> (sale porque no viene de la Play Store).</li>
+<li>Toca <b>Abrir</b> cuando termine la descarga.</li>
+<li>Si Android lo pide, activa <b>Permitir de esta fuente</b> y regresa.</li>
+<li>Toca <b>Instalar</b>. Si aparece Play Protect: <b>Más detalles › Instalar de todos modos</b>.</li>
+</ol>
+</div>
+
+<div class="card">
+<h2>¿Tienes iPhone?</h2>
+<p style="margin:0">Abre esta página en <b>Safari</b>, toca <b>Compartir</b> (cuadro con flecha) › <b>Agregar a inicio</b>.</p>
+</div>
+<a class="big alt" href="./">Abrir la app en el navegador</a>
+</main>
+<script>
+const ua=navigator.userAgent;
+if(/FBAN|FBAV|Instagram|WhatsApp|Line\/|GSA\/|; wv\)|Claude/i.test(ua))document.getElementById('inapp').classList.remove('hidden');
+let ev=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;document.getElementById('inst').classList.remove('hidden');document.getElementById('pwaSteps').classList.add('hidden')});
+document.getElementById('inst').onclick=async()=>{if(!ev)return;ev.prompt();const r=await ev.userChoice;ev=null;if(r.outcome==='accepted'){document.getElementById('inst').classList.add('hidden');document.getElementById('done').classList.remove('hidden')}};
+addEventListener('appinstalled',()=>{document.getElementById('inst').classList.add('hidden');document.getElementById('done').classList.remove('hidden')});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
