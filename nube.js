@@ -6,11 +6,11 @@
 (()=>{
 const FIREBASE=window.SERENA_FIREBASE||null; // se llena en firebase-config.js
 const V='10.12.2',CDN='https://www.gstatic.com/firebasejs/'+V+'/';
-const COLS=['conducta','alergias'];
+const COLS=['conducta','alergias','comidas','pesos','salud'];
 const LKEY={conducta:'serena-diario',alergias:'serena-salud'}; // claves locales previas
 const K_FAM='serena-familia',K_QUIEN='serena-quien',K_MIG='serena-migrado-';
 
-const data={conducta:[],alergias:[]},ajustes={},subs={conducta:[],alergias:[],ajustes:[],status:[]};
+const data={},ajustes={},subs={ajustes:[],status:[]};COLS.forEach(c=>{data[c]=[];subs[c]=[]});
 let fs=null,fdb=null,fam=localStorage.getItem(K_FAM)||null,status='local',unsub=[];
 
 const sortT=a=>a.sort((x,y)=>(y.t||0)-(x.t||0));
@@ -22,12 +22,14 @@ const rid=(n=22)=>{const c='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz234
 function localLoad(){
  try{data.conducta=sortT(JSON.parse(localStorage.getItem(LKEY.conducta)||'[]'))}catch(_){data.conducta=[]}
  try{const s=JSON.parse(localStorage.getItem(LKEY.alergias)||'{}');data.alergias=sortT((s.alg||[]).map(r=>Object.assign({t:r.t||Date.parse(r.f+'T12:00')||Date.now()},r)))}catch(_){data.alergias=[]}
+ for(const c of COLS.slice(2)){try{data[c]=sortT(JSON.parse(localStorage.getItem('serena-col-'+c)||'[]'))}catch(_){data[c]=[]}}
  try{Object.assign(ajustes,JSON.parse(localStorage.getItem('serena-ajustes')||'{}'))}catch(_){}
  try{const r=JSON.parse(localStorage.getItem('serena-ali-form')||'null');if(r&&!ajustes.racion)ajustes.racion=r}catch(_){}
 }
 function localSave(col){
  try{if(col==='conducta')localStorage.setItem(LKEY.conducta,JSON.stringify(data.conducta));
   else if(col==='alergias'){const s=JSON.parse(localStorage.getItem(LKEY.alergias)||'{}');s.alg=data.alergias;localStorage.setItem(LKEY.alergias,JSON.stringify(s))}
+  else if(COLS.includes(col))localStorage.setItem('serena-col-'+col,JSON.stringify(data[col]));
   else localStorage.setItem('serena-ajustes',JSON.stringify(ajustes))}catch(_){}
 }
 
@@ -61,7 +63,8 @@ async function migrate(col){
  const k=K_MIG+col+'-'+fam;if(localStorage.getItem(k))return;
  const f=fs,local=data[col].slice();
  for(const r of local){const id=String(r.id||rid());const d=Object.assign({},r);delete d.id;if(!d.quien)d.quien=quien()||'';try{await f.setDoc(f.doc(fdb,'familias',fam,col,id),clean(d))}catch(e){console.error(e)}}
- if(ajustes.racion)try{await f.setDoc(f.doc(fdb,'familias',fam,'ajustes','general'),clean({racion:ajustes.racion}),{merge:true})}catch(_){}
+ const aj={};if(ajustes.racion)aj.racion=ajustes.racion;if(ajustes.alimentos)aj.alimentos=ajustes.alimentos;
+ if(Object.keys(aj).length)try{await f.setDoc(f.doc(fdb,'familias',fam,'ajustes','general'),clean(aj),{merge:true})}catch(_){}
  localStorage.setItem(k,'1');
 }
 const clean=o=>JSON.parse(JSON.stringify(o));

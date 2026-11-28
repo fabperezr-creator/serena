@@ -35,6 +35,15 @@ Artifact original en claude.ai: https://claude.ai/artifact/LhvXf7No8MraYNrCNTnps
 - Cada registro guarda `quien` (nombre que se pide la primera vez).
 - Hay un proyecto de Google Cloud sobrante, `serena-berner-e6435c`, sin Firebase; se puede borrar.
 
+## Fotos y memoria visual (`vision.js`)
+- El panel de medios acepta foto, video o audio. Foto: COCO-SSD (detector de `video.js`, expuesto como `SerenaCore.getDetector`) + postura aproximada por proporción de la caja.
+- Memoria visual: MobileNet v2 α0.5 (TF.js, jsDelivr) → embedding 1280-d normalizado, cuantizado a int8, base64 (~1.7 KB) en `emb`; miniatura JPEG 320 px en `foto`. Se guardan con el registro de conducta al responder «¿Acertamos?».
+- Al subir algo nuevo: kNN (coseno, top 5, pesos cos⁴) contra todos los registros con `emb` de la familia → `SerenaAdjunto.votes` suma a la puntuación en `render()` (fuerza 5·N/(N+3)). Una foto sola ya da lectura.
+
+## Comida, peso y salud
+- `comida.js` (vista `ali`, sección `#p-com`): catálogo `ajustes.alimentos` [{id,nombre,kcal(/kg),prot}], colección `comidas` {t,alim,g,tipo,comio,nota}, `pesos` {t,f,kg}. Meta kcal viene de la calculadora (`window.SerenaRacion`, evento `serena-racion`). Cruza comida con el diario de alergias (alimento principal de los 3 días previos).
+- `vacunas.js` (vista `vac`): colección `salud` {t,tipo,nombre,fecha,proxima,vet,nota}; sugiere próxima fecha por tipo; exporta .ics; Inicio muestra lo que vence en ≤30 días.
+
 ## Interfaz
 - Vistas por hash (`#home`, `#con`, `#ali`, `#alg`) con barra inferior; el botón atrás funciona. «¿Acertamos?» guarda con `res=pred` o deja elegir. Grupos de señales en `<details>` (abiertos: contexto, sonido, cola).
 - `instalar.html`: página de instalación (botón PWA + APK).

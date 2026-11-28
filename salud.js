@@ -63,9 +63,11 @@ const SEV={pre:['Prevención importante',0],vet:['Consúltalo con su veterinario
 
 $('#aliForm').innerHTML=chips('ali',FG);
 
+// Comparte las kcal recomendadas con el registro de comida (comida.js)
+function setMeta(k){const o=window.SerenaRacion&&window.SerenaRacion.kcal;window.SerenaRacion=k?{kcal:k}:null;if(o!==k)setTimeout(()=>dispatchEvent(new Event('serena-racion')),0)}
 function ration(){
  const w=parseFloat($('#peso').value),k=parseFloat($('#kcal').value);
- if(!(w>0))return '<p class="note">Escribe su peso para calcular cuánto debe comer al día.</p>';
+ if(!(w>0)){setMeta(null);return '<p class="note">Escribe su peso para calcular cuánto debe comer al día.</p>'}
  const et=$('#etapa').value,ester=$('#ester').value==='1',act=$('#activ').value,bcs=+$('#bcs').value;
  const pup=et[0]==='c';
  let ideal=w,fac;
@@ -76,7 +78,7 @@ function ration(){
  if(!pup&&bcs>=6){ideal=w/(1+.1*(bcs-5));fac=1.0;nota=`Para bajar de peso con seguridad, la ración se calcula con su peso meta aproximado (${ideal.toFixed(1)} kg). Busca bajar 1–2% de su peso por semana y confírmalo con su veterinario.`}
  if(!pup&&bcs<=2){fac*=1.15;nota='Está delgada: la ración sube 15%. Si bajó de peso sin razón, consúltalo con su veterinario.'}
  if(pup&&bcs>=6)nota='En cachorros no se hace dieta de reducción sin el veterinario; pídele que ajuste la ración.';
- const rer=70*Math.pow(ideal,.75),kc=Math.round(rer*fac),prem=Math.round(kc*.1);
+ const rer=70*Math.pow(ideal,.75),kc=Math.round(rer*fac),prem=Math.round(kc*.1);setMeta(kc);
  const meals=pup&&et==='c1'?4:pup?3:2;
  const g=k>0?Math.round((kc-prem)/(k/1000)):null;
  return `<div class="kpis"><div class="kpi"><b>${kc.toLocaleString('es-MX')}</b><span>kcal al día</span></div>

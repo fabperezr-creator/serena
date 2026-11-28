@@ -13,13 +13,16 @@ service cloud.firestore {
       match /conducta/{id} {
         allow get, list, delete: if codigoValido(fid);
         allow create, update: if codigoValido(fid)
-          && request.resource.data.keys().hasOnly(['t', 'sel', 'pred', 'res', 'nota', 'quien'])
+          && request.resource.data.keys().hasOnly(['t', 'sel', 'pred', 'res', 'nota', 'quien', 'foto', 'emb', 'src'])
           && request.resource.data.t is number
           && request.resource.data.sel is list && request.resource.data.sel.size() <= 60
           && textoCorto(request.resource.data, 'nota', 300)
           && textoCorto(request.resource.data, 'quien', 40)
           && textoCorto(request.resource.data, 'res', 30)
-          && textoCorto(request.resource.data, 'pred', 30);
+          && textoCorto(request.resource.data, 'pred', 30)
+          && textoCorto(request.resource.data, 'foto', 90000)
+          && textoCorto(request.resource.data, 'emb', 3000)
+          && textoCorto(request.resource.data, 'src', 10);
       }
       match /alergias/{id} {
         allow get, list, delete: if codigoValido(fid);
@@ -33,7 +36,31 @@ service cloud.firestore {
       }
       match /ajustes/{id} {
         allow get, list: if codigoValido(fid);
-        allow create, update: if codigoValido(fid) && id == 'general' && request.resource.data.keys().hasOnly(['racion']);
+        allow create, update: if codigoValido(fid) && id == 'general' && request.resource.data.keys().hasOnly(['racion', 'alimentos'])
+          && (!('alimentos' in request.resource.data) || (request.resource.data.alimentos is list && request.resource.data.alimentos.size() <= 60));
+      }
+      match /comidas/{id} {
+        allow get, list, delete: if codigoValido(fid);
+        allow create, update: if codigoValido(fid)
+          && request.resource.data.keys().hasOnly(['t', 'alim', 'g', 'tipo', 'comio', 'nota', 'quien'])
+          && request.resource.data.t is number && request.resource.data.g is number
+          && textoCorto(request.resource.data, 'nota', 300) && textoCorto(request.resource.data, 'quien', 40)
+          && textoCorto(request.resource.data, 'alim', 40);
+      }
+      match /pesos/{id} {
+        allow get, list, delete: if codigoValido(fid);
+        allow create, update: if codigoValido(fid)
+          && request.resource.data.keys().hasOnly(['t', 'f', 'kg', 'nota', 'quien'])
+          && request.resource.data.t is number && request.resource.data.kg is number
+          && textoCorto(request.resource.data, 'quien', 40);
+      }
+      match /salud/{id} {
+        allow get, list, delete: if codigoValido(fid);
+        allow create, update: if codigoValido(fid)
+          && request.resource.data.keys().hasOnly(['t', 'tipo', 'nombre', 'fecha', 'proxima', 'vet', 'nota', 'quien'])
+          && request.resource.data.t is number
+          && textoCorto(request.resource.data, 'nombre', 80) && textoCorto(request.resource.data, 'vet', 80)
+          && textoCorto(request.resource.data, 'nota', 300) && textoCorto(request.resource.data, 'quien', 40);
       }
     }
   }

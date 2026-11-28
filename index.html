@@ -50,7 +50,7 @@ body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
 .home-card b{font:600 18px/1.15 Fredoka,sans-serif;margin-top:4px}
 .home-card span:last-child{color:var(--mut)}
 .home-card:active{transform:scale(.98)}
-.bnav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1.5px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1.5px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
 .bnav button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:58px;justify-content:center;border:0;background:transparent;color:var(--mut);font:700 12px "Nunito Sans",sans-serif;border-radius:14px;cursor:pointer}
 .bnav button span{font-size:22px;line-height:1}
 .bnav button[aria-current=page]{color:var(--ink);background:var(--chip)}
@@ -65,6 +65,7 @@ details.grp .cnt:empty{display:none}
 details.grp .chips{padding-bottom:12px}
 details.card>summary{cursor:pointer}
 .who{font-size:12px;font-weight:800;color:var(--mut)}
+@media(max-width:900px){#p-com .res,#p-vac .res{order:-1}}
 label.chip.sug{outline:2px dashed var(--sun);outline-offset:2px}
 label.chip.sug::after{content:"video";font-size:11px;font-weight:800;margin-left:6px;padding:1px 6px;border-radius:6px;background:var(--sun);color:var(--sunInk)}
 #vid video{width:100%;max-height:60vh;border-radius:14px;background:#000;display:block}
@@ -144,11 +145,13 @@ addEventListener('appinstalled',()=>b.classList.add('hidden'));}
 <h2 id="saludo">¿Qué quieres saber de Serena?</h2>
 <div class="home-grid">
 <button class="home-card" data-go="con"><span class="ico">💬</span><b>¿Qué me quiere decir?</b><span>Toca lo que ves o escuchas y te digo qué siente.</span></button>
-<button class="home-card" data-go="con" data-video="1"><span class="ico">🎥</span><b>Analizar un video o audio</b><span>Sube una grabación y la app busca sus señales.</span></button>
-<button class="home-card" data-go="ali"><span class="ico">🍽️</span><b>¿Está comiendo bien?</b><span>Revisa cómo come y cuánto le toca al día.</span></button>
+<button class="home-card" data-go="con" data-video="1"><span class="ico">🎥</span><b>Foto, video o audio</b><span>Súbelo y la app busca sus señales y lo compara con lo que ya conoce.</span></button>
+<button class="home-card" data-go="ali"><span class="ico">🍽️</span><b>¿Qué come?</b><span>Anota su comida y peso, y ve si le alcanza o algo le cae mal.</span></button>
 <button class="home-card" data-go="alg"><span class="ico">🐾</span><b>Comezón y alergias</b><span>Qué le da comezón y su diario de piel.</span></button>
+<button class="home-card" data-go="vac"><span class="ico">💉</span><b>Vacunas y cuidados</b><span>Qué le toca y cuándo, con recordatorios.</span></button>
 </div>
-<div class="card" id="aprendido" style="margin-top:18px"></div>
+<div class="card hidden" id="cuidados" style="margin-top:18px"></div>
+<div class="card" id="aprendido" style="margin-top:14px"></div>
 <div class="card" id="familia" style="margin-top:14px"></div>
 <details class="card" style="margin-top:14px"><summary><h3 style="display:inline">¿Cómo aprende la app?</h3></summary>
 <ol style="margin:10px 0 0;padding-left:22px">
@@ -162,15 +165,16 @@ addEventListener('appinstalled',()=>b.classList.add('hidden'));}
 <button data-go="home" aria-current="page"><span>🏠</span>Inicio</button>
 <button data-go="con"><span>💬</span>Traducir</button>
 <button data-go="ali"><span>🍽️</span>Comida</button>
-<button data-go="alg"><span>🐾</span>Alergias</button>
+<button data-go="alg"><span>🐾</span>Piel</button>
+<button data-go="vac"><span>💉</span>Salud</button>
 </nav>
 
 <section class="band hidden" id="p-con"><div class="wrap">
 <div class="card" id="vid" style="margin-bottom:clamp(18px,3vw,32px)">
-<h2 style="margin-bottom:6px">🎥 Video o audio (opcional)</h2>
-<p class="note" style="margin:0">Sube un video o una grabación de hasta 1 minuto. La app busca a Serena, ve cómo se mueve y escucha su sonido, y marca abajo lo que encuentre con la etiqueta «video». Todo se procesa en tu celular.</p>
-<label class="drop" style="margin-top:12px">Elegir video o audio
-<input type="file" id="vfile" accept="video/*,audio/*"></label>
+<h2 style="margin-bottom:6px">📷 Foto, video o audio (opcional)</h2>
+<p class="note" style="margin:0">Sube una foto, un video (hasta 1 minuto) o una grabación. La app busca a Serena, ve cómo está, escucha su sonido y la compara con las fotos y videos que ya confirmaron tú y tu familia. Lo que encuentre lo marca abajo con la etiqueta «video».</p>
+<label class="drop" style="margin-top:12px">Elegir foto, video o audio
+<input type="file" id="vfile" accept="image/*,video/*,audio/*"></label>
 <div id="vout"></div>
 </div>
 <div class="grid">
@@ -283,6 +287,8 @@ addEventListener('appinstalled',()=>b.classList.add('hidden'));}
 <div class="act"><button class="btn" id="bkExp">Respaldar mis datos</button><label class="btn" style="display:inline-flex;align-items:center">Restaurar respaldo<input id="bkImp" type="file" accept="application/json" style="display:none"></label><span id="bkMsg" style="align-self:center"></span></div>
 <p id="ver" style="margin-top:10px"></p></div></footer>
 <script src="salud.js"></script>
+<script src="comida.js"></script>
+<script src="vacunas.js"></script>
 <script>
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>{r.addEventListener('updatefound',()=>{const w=r.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='activated'&&navigator.serviceWorker.controller)document.getElementById('ver').textContent='Se instaló una versión nueva. Cierra y vuelve a abrir la app para verla.'})})}).catch(()=>{}));
 </script>
@@ -404,8 +410,9 @@ function render(){
  sel.forEach(c=>{const g=G.find(x=>x.id===c.dataset.g);groups.add(g.id);const w=g.o[+c.dataset.i][1];for(const k in w)sc[k]+=w[k]*(g.id==='contexto'?1.2:1)});
  const L=learned();let used=0;
  keys.forEach(s=>{const l=L[s];if(!l)return;used++;const N=l._;for(const k of K)sc[k]+=6*(N/(N+2))*((l[k]||0)/N)});
+ const AD=window.SerenaAdjunto,vis=AD&&AD.votes&&Object.keys(AD.votes).length?AD.n:0;if(vis)for(const k in AD.votes)if(k in sc)sc[k]+=AD.votes[k];
  const r=$('#res');
- if(!sel.length){cur=null;$('#log').classList.add('hidden');r.classList.add('empty');r.innerHTML='<div class="bubble"><small>Serena dice…</small>Marca al menos una señal para traducir.</div><p class="note">Empieza por el sonido y la cola, y agrega lo que está pasando alrededor.</p>';return}
+ if(!sel.length&&!vis){cur=null;$('#log').classList.add('hidden');r.classList.add('empty');r.innerHTML='<div class="bubble"><small>Serena dice…</small>Marca al menos una señal para traducir.</div><p class="note">Empieza por el sonido y la cola, y agrega lo que está pasando alrededor.</p>';return}
  r.classList.remove('empty');$('#log').classList.remove('hidden');
  const tot=K.reduce((a,k)=>a+sc[k],0)||1;
  const ord=K.slice().sort((a,b)=>sc[b]-sc[a]);
@@ -421,7 +428,7 @@ function render(){
  if(sc.juego>0&&sc.amenaza>0&&Math.abs(sc.juego-sc.amenaza)<3)warns.push('Juego y amenaza se parecen: en estudios con grabaciones, las personas no lograron distinguir un gruñido de juego de uno de advertencia solo por el sonido. Fíjate en si el cuerpo está suelto (juego) o rígido (amenaza).');
  if(!groups.has('contexto'))warns.push('Agrega qué está pasando: el contexto es lo que más cambia el significado.');
  r.innerHTML=`<div class="bubble"><small>Serena probablemente dice…</small>«${esc(top.p)}»${sec?`<br><span style="font-size:.7em">…y también: «${esc(sec.p)}»</span>`:''}</div>
- <div class="meta"><span class="pill">Emoción principal: ${esc(top.n)}</span><span class="pill">Confianza: ${lvl} (${conf}%)</span>${used?`<span class="pill">Ajustado con ${used} ${used>1?'señales aprendidas':'señal aprendida'} de Serena</span>`:''}</div>
+ <div class="meta"><span class="pill">Emoción principal: ${esc(top.n)}</span><span class="pill">Confianza: ${lvl} (${conf}%)</span>${used?`<span class="pill">Ajustado con ${used} ${used>1?'señales aprendidas':'señal aprendida'} de Serena</span>`:''}${vis?`<span class="pill">Comparado con ${vis} ${vis>1?'fotos y videos':'foto o video'} suyos</span>`:''}</div>
  <p style="margin:0 0 6px"><b>Qué significa.</b> ${esc(top.m)}</p>
  <p style="margin:0"><b>Qué hacer.</b> ${esc(top.d)}</p>
  ${warns.map(w=>`<div class="warn">${esc(w)}</div>`).join('')}
@@ -429,7 +436,7 @@ function render(){
  <div class="bars">${ord.filter(k=>sc[k]>0).map(k=>`<div class="bar"><span>${esc(S[k].n)}</span><i><b style="width:${Math.round(sc[k]/sc[ord[0]]*100)}%"></b></i><span>${Math.round(sc[k]/tot*100)}%</span></div>`).join('')}</div>
  <div class="act"><button class="btn" id="copy">Copiar traducción</button><button class="btn" id="reset">Empezar de nuevo</button></div>`;
  $('#copy').onclick=async e=>{const t=`Serena dice: «${top.p}» (${top.n}, confianza ${lvl.toLowerCase()}). Qué hacer: ${top.d}`;try{await navigator.clipboard.writeText(t);e.target.textContent='¡Copiada!'}catch(_){e.target.textContent='No se pudo copiar'}};
- $('#reset').onclick=clearForm;
+ $('#reset').onclick=()=>{window.SerenaAdjunto=null;$('#vout').innerHTML='';clearForm()};
 }
 function clearForm(){document.querySelectorAll('#form input').forEach(c=>c.checked=false);document.querySelectorAll('#form .sug').forEach(l=>l.classList.remove('sug'));touched=false;document.querySelectorAll('#outs input').forEach(c=>c.checked=false);$('#nota').value='';$('#noBox').classList.add('hidden');render();$('#form').scrollIntoView({behavior:'smooth'})}
 $('#form').addEventListener('change',render);render();
@@ -443,7 +450,8 @@ ST.on('status',s=>{$('#famPill').textContent=STATUS[s]||s;$('#dbnote').textConte
 async function saveRec(res){
  if(!cur)return;const m=$('#savemsg');
  const rec={sel:cur.sel,pred:cur.pred,res,nota:$('#nota').value.trim().slice(0,200)};
- try{await ST.add('conducta',rec);clearForm();m.textContent=res===rec.pred?'¡Guardado! Una lectura confirmada más para la app.':'¡Guardado! La app aprendió algo nuevo de Serena.';setTimeout(()=>{m.textContent=''},6000)}
+ const AD=window.SerenaAdjunto;if(AD&&AD.foto){rec.foto=AD.foto;rec.src=AD.src;if(AD.emb)rec.emb=AD.emb}
+ try{await ST.add('conducta',rec);window.SerenaAdjunto=null;$('#vout').innerHTML='';clearForm();m.textContent=res===rec.pred?'¡Guardado! Una lectura confirmada más para la app.':'¡Guardado! La app aprendió algo nuevo de Serena.';setTimeout(()=>{m.textContent=''},6000)}
  catch(e){m.textContent='No se pudo guardar. Intenta de nuevo.'}
 }
 $('#yes').onclick=()=>cur&&saveRec(cur.pred);
@@ -456,7 +464,7 @@ function renderDiary(){
  $('#stats').innerHTML=`<div class="kpi"><b>${n}</b><span>Registros</span></div><div class="kpi"><b>${n?Math.round(ok/n*100)+'%':'—'}</b><span>Acertó el traductor</span></div><div class="kpi"><b>${fav&&S[fav]?esc(S[fav].n):'—'}</b><span>Lo que más expresa</span></div>`;
  const L=learned();const pats=Object.keys(L).filter(s=>L[s]._>=2).map(s=>{const l=L[s];const k=K.slice().sort((a,b)=>(l[b]||0)-(l[a]||0))[0];return{s,k,p:(l[k]||0)/l._,N:l._}}).sort((a,b)=>b.N-a.N).slice(0,12);
  $('#learn').innerHTML=pats.length?pats.map(x=>`<div class="card" style="padding:10px 14px"><b>${esc(lab(x.s))}</b><p>En Serena suele ser <b>${esc(S[x.k].n.toLowerCase())}</b> (${Math.round(x.p*100)}% de ${x.N} veces)</p></div>`).join(''):'<p class="note">Aún no hay patrones. Después de unos cuantos registros aparecerán aquí.</p>';
- $('#list').innerHTML=n?REG.slice(0,20).map(r=>`<div class="card" style="margin-bottom:10px"><span class="tag">${esc(new Date(r.t).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'}))}</span>${r.quien?` <span class="who">· anotó ${esc(r.quien)}</span>`:''}<h3>${esc(S[r.res]?S[r.res].n:'—')}${r.pred!==r.res&&S[r.pred]?` <span class="note" style="font-size:13px">(el traductor dijo ${esc(S[r.pred].n.toLowerCase())})</span>`:''}</h3><p>${esc((r.sel||[]).map(s=>s.split('|')[1]).join(' · '))}</p>${r.nota?`<p><i>${esc(r.nota)}</i></p>`:''}<button class="btn" data-del="${esc(r.id)}" style="margin-top:8px;min-height:36px;font-size:14px">Borrar</button></div>`).join(''):'<p class="note">Todavía no hay registros. Traduce una conducta y guarda qué resultó ser.</p>';
+ $('#list').innerHTML=n?REG.slice(0,20).map(r=>`<div class="card" style="margin-bottom:10px"><span class="tag">${esc(new Date(r.t).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'}))}</span>${r.quien?` <span class="who">· anotó ${esc(r.quien)}</span>`:''}<h3>${esc(S[r.res]?S[r.res].n:'—')}${r.pred!==r.res&&S[r.pred]?` <span class="note" style="font-size:13px">(el traductor dijo ${esc(S[r.pred].n.toLowerCase())})</span>`:''}</h3>${r.foto&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(r.foto)?`<img src="${r.foto}" alt="" style="width:100%;max-width:320px;border-radius:12px;margin:6px 0;display:block">`:''}<p>${esc((r.sel||[]).map(s=>s.split('|')[1]).join(' · '))}</p>${r.nota?`<p><i>${esc(r.nota)}</i></p>`:''}<button class="btn" data-del="${esc(r.id)}" style="margin-top:8px;min-height:36px;font-size:14px">Borrar</button></div>`).join(''):'<p class="note">Todavía no hay registros. Traduce una conducta y guarda qué resultó ser.</p>';
 }
 $('#list').addEventListener('click',async e=>{const id=e.target.dataset&&e.target.dataset.del;if(!id)return;e.target.disabled=true;
  if(!confirm('¿Borrar este registro? También se borra para tu familia.')){e.target.disabled=false;return}
@@ -465,9 +473,9 @@ $('#list').addEventListener('click',async e=>{const id=e.target.dataset&&e.targe
 
 /* Pestañas */
 /* Navegación: Inicio, Traducir, Comida, Alergias (el botón «atrás» del celular regresa) */
-const VIEWS={home:['#p-home'],con:['#p-con','#diario','#dicc','#ciencia'],ali:['#p-ali'],alg:['#p-alg']};
-const ALL=['#p-home','#p-con','#diario','#dicc','#ciencia','#p-ali','#p-alg','#p-aud'];
-function show(v){if(!VIEWS[v])v='home';ALL.forEach(s=>$(s).classList.toggle('hidden',!VIEWS[v].includes(s)));
+const VIEWS={home:['#p-home'],con:['#p-con','#diario','#dicc','#ciencia'],ali:['#p-com','#p-ali'],alg:['#p-alg'],vac:['#p-vac']};
+const ALL=['#p-home','#p-con','#diario','#dicc','#ciencia','#p-com','#p-ali','#p-alg','#p-vac','#p-aud'];
+function show(v){if(!VIEWS[v])v='home';ALL.forEach(s=>{const el=$(s);if(el)el.classList.toggle('hidden',!VIEWS[v].includes(s))});
  document.querySelectorAll('.bnav button').forEach(b=>b.toggleAttribute('aria-current',b.dataset.go===v));if(v==='home')renderHome();window.dispatchEvent(new Event('serena-tab'))}
 function go(v,video){if(location.hash.slice(1)!==v)location.hash=v;else show(v);scrollTo(0,0);if(video)setTimeout(()=>{$('#vid').scrollIntoView({behavior:'smooth'});$('#vfile').click()},150)}
 addEventListener('hashchange',()=>show(location.hash.slice(1)));
@@ -484,13 +492,16 @@ function renderHome(){
  const act=[...REG.map(r=>({t:r.t,q:r.quien,txt:'tradujo: '+(S[r.res]?S[r.res].n.toLowerCase():'—')})),...AL.map(r=>({t:r.t,q:r.quien,txt:`anotó comezón ${r.itch}/10`}))].sort((a,b)=>b.t-a.t).slice(0,4);
  const byP={};AL.forEach(r=>{(byP[r.prot]=byP[r.prot]||[]).push(r.itch)});const ps=Object.keys(byP).filter(p=>byP[p].length>=2).map(p=>({p,a:byP[p].reduce((x,y)=>x+y,0)/byP[p].length})).sort((a,b)=>b.a-a.a);
  $('#aprendido').innerHTML=`<h3>Lo que la app ya sabe de Serena</h3>
+ ${REG.filter(r=>r.emb).length?`<p style="margin:0 0 6px">📷 Recuerda <b>${REG.filter(r=>r.emb).length}</b> fotos y videos de Serena para reconocer sus momentos.</p>`:''}
  ${n+AL.length===0?'<p class="note" style="margin:0">Todavía nada. Empieza con «¿Qué me quiere decir?» y responde «¿Acertamos?» cuando sepas qué quería. Entre más anoten, mejor la conoce.</p>':`
  <div class="kpis" style="margin:8px 0"><div class="kpi"><b>${n}</b><span>Traducciones guardadas</span></div><div class="kpi"><b>${n?Math.round(ok/n*100)+'%':'—'}</b><span>Veces que acertó</span></div><div class="kpi"><b>${AL.length}</b><span>Registros de comezón</span></div></div>
  ${pats.length?'<p style="margin:6px 0 4px;font-weight:700">Ya aprendió que en Serena…</p><ul style="margin:0;padding-left:20px">'+pats.map(x=>`<li><b>${esc(x.s.split('|')[1].toLowerCase())}</b> suele ser <b>${esc(S[x.k].n.toLowerCase())}</b> <span class="note">(${x.N} veces)</span></li>`).join('')+'</ul>':`<p class="note" style="margin:4px 0">Cuando una misma señal se repita y le digan a la app qué significaba, aquí aparecerá lo que aprendió de ella.</p>`}
  ${ps.length>1&&ps[0].a-ps[ps.length-1].a>=2?`<p style="margin:8px 0 0">🐾 Con <b>${esc(ps[0].p.split(' (')[0].toLowerCase())}</b> ha tenido más comezón (${ps[0].a.toFixed(1)}/10).</p>`:''}
  ${act.length?'<p style="margin:12px 0 4px;font-weight:700">Lo último</p>'+act.map(a=>`<p class="note" style="margin:2px 0">${a.q?esc(a.q)+' ':''}${esc(a.txt)} · ${ago(a.t)}</p>`).join(''):''}`}`;
- renderFamilia();
+ renderFamilia();renderCuidados();
 }
+function renderCuidados(){const b=$('#cuidados');if(!b||!window.SerenaVacunas)return;const E=SerenaVacunas.estado().filter(x=>x.d<=30);b.classList.toggle('hidden',!E.length);b.innerHTML='<h3>💉 Le toca pronto</h3>'+E.slice(0,4).map(x=>`<p style="margin:6px 0;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><span>${esc(x.r.nombre)}</span>${SerenaVacunas.badge(x.d)}</p>`).join('')+'<div class="act"><button class="btn" data-go="vac">Ver todo</button></div>'}
+addEventListener('serena-salud',renderCuidados);
 function renderFamilia(){
  const box=$('#familia');if(!box)return;
  // Nombre de quien usa este celular
@@ -586,5 +597,6 @@ window.SerenaCore={S,G,render,analyze,interpret,esc};
 }
 </script>
 <script src="video.js"></script>
+<script src="vision.js"></script>
 </body>
 </html>

@@ -149,6 +149,8 @@ async function analyzeVideo(file){
   keys.sort((a,b)=>a.i-b.i);
   const tc=document.createElement('canvas'),TW=240,TH=Math.round(TW*H/W);tc.width=TW;tc.height=TH;const tx=tc.getContext('2d');
   for(const e of keys){await seek(v,smp[e.i].t);tx.drawImage(v,0,0,TW,TH);const b=smp[e.i].box;if(b){tx.strokeStyle='#f6b93b';tx.lineWidth=3;tx.strokeRect(b[0]*TW/W,b[1]*TH/H,b[2]*TW/W,b[3]*TH/H)}e.img=tc.toDataURL('image/jpeg',.75)}
+  // Cuadro representativo para la memoria visual de Serena
+  let sim=null;if(window.SerenaVision&&found){stat('Comparando con sus fotos y videos anteriores…');const pk=keys.find(e=>e.k==='peak')||keys[0];await seek(v,smp[pk.i].t);const fc=document.createElement('canvas');const b=smp[pk.i].box;if(b){const p=.15,x0=Math.max(0,b[0]-b[2]*p),y0=Math.max(0,b[1]-b[3]*p),x1=Math.min(W,b[0]+b[2]*(1+p)),y1=Math.min(H,b[1]+b[3]*(1+p)),sx=v.videoWidth/W,sy=v.videoHeight/H;fc.width=Math.round((x1-x0)*sx);fc.height=Math.round((y1-y0)*sy);fc.getContext('2d').drawImage(v,x0*sx,y0*sy,(x1-x0)*sx,(y1-y0)*sy,0,0,fc.width,fc.height)}else{fc.width=W;fc.height=H;fc.getContext('2d').drawImage(v,0,0,W,H)}try{sim=await SerenaVision.attach(fc,'video')}catch(_){}}
   bar(1);v.removeAttribute('src');v.load();
 
   const lvl=m<.12?'Baja':m<.45?'Media':'Alta';
@@ -170,6 +172,7 @@ async function analyzeVideo(file){
    <h3>Actividad en el tiempo</h3><div class="fig" style="min-height:110px"><canvas id="vline" aria-label="Actividad de Serena en el video"></canvas></div>
    <p class="note" style="margin-top:4px">Toca la gráfica para ir a ese momento. Las zonas grises son donde no la vi.</p>
    <h3 style="margin-top:12px">Lo que detecté</h3><ul style="margin:4px 0 0;padding-left:20px">${findings.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>
+   ${sim?'<h3 style="margin-top:14px">Memoria de Serena</h3>'+SerenaVision.simHTML(sim):''}
    <h3 style="margin-top:14px">Momentos clave</h3><div class="moments">${keys.map(e=>`<button class="moment" data-t="${smp[e.i].t}"><img src="${e.img}" alt=""><span>${fmt(smp[e.i].t)} · ${esc(e.n)}</span></button>`).join('')}</div>
    <div class="ok">${nsug?`Marqué <b>${nsug}</b> ${nsug>1?'señales':'señal'} abajo con la etiqueta «video». Revisa los momentos clave en cámara lenta y agrega lo que la app no puede ver bien: <b>cola, orejas, ojos y boca</b>.`:'No encontré señales claras para marcar. Revisa el video en cámara lenta y marca abajo lo que veas.'}</div>
    <p class="note">El detector ve dónde está y cómo se mueve, no su expresión. Las señales sugeridas son un punto de partida: quita las que no correspondan.</p>
@@ -193,5 +196,6 @@ function drawLine(cv,A,has,det,ev,dur){
  g.fillStyle=warn;ev.filter(e=>!e.all).forEach(e=>{g.beginPath();g.arc(x(e.i),y(A[e.i]),5,0,7);g.fill()});
 }
 
-const inp=$('#vfile');if(inp)inp.addEventListener('change',e=>{const f=e.target.files[0];if(f)analyzeVideo(f);e.target.value=''});
+C.getDetector=getModel;C.suggest=suggest;
+const inp=$('#vfile');if(inp)inp.addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(window.SerenaVision)SerenaVision.clear();if(f.type.startsWith('image/')){if(window.SerenaVision)SerenaVision.analyzePhoto(f)}else analyzeVideo(f)});
 })();
