@@ -27,6 +27,18 @@ Artifact original en claude.ai: https://claude.ai/artifact/LhvXf7No8MraYNrCNTnps
 - Sugiere chips en el formulario (clase `.sug`, etiqueta «video») vía `window.SerenaCore`; el grupo `mov` (Movimiento) se agregó a `G`. `interpret()` devuelve `c` = chip de sonido.
 - Probado solo con videos sintéticos y un detector simulado; calibrar umbrales con videos reales de Serena.
 
+## Datos compartidos en familia (`nube.js`)
+- `window.SerenaStore`: colecciones `conducta` y `alergias`, más `ajustes/general` (ración). Sin familia guarda en localStorage (claves `serena-diario`, `serena-salud`, `serena-ajustes`).
+- Con familia: Firestore del proyecto Firebase **serena-67e52** (`firebase-config.js`, config pública), ruta `familias/{código}/…`. El código (24 caracteres aleatorios) viaja en la liga `?familia=`; quien la tiene lee y escribe. Caché local persistente: funciona sin internet.
+- Reglas en `firestore.rules` (validan campos y tamaños; no se pueden listar familias). Publicar reglas: `node tools/node_modules/firebase-tools/lib/bin/firebase.js deploy --only firestore:rules --project serena-67e52` (la sesión de Firebase vive en la terminal de la usuaria, no en el sandbox). `tools/firebase-setup.js` recrea todo.
+- Al unirse a una familia, lo que había solo en el celular se sube una vez (`serena-migrado-*`).
+- Cada registro guarda `quien` (nombre que se pide la primera vez).
+- Hay un proyecto de Google Cloud sobrante, `serena-berner-e6435c`, sin Firebase; se puede borrar.
+
+## Interfaz
+- Vistas por hash (`#home`, `#con`, `#ali`, `#alg`) con barra inferior; el botón atrás funciona. «¿Acertamos?» guarda con `res=pred` o deja elegir. Grupos de señales en `<details>` (abiertos: contexto, sonido, cola).
+- `instalar.html`: página de instalación (botón PWA + APK).
+
 ## Publicación y APK
 - Web (PWA): GitHub Pages, repo `fabperezr-creator/serena` → https://fabperezr-creator.github.io/serena/. Publicar = `git push` a `main`. El service worker (`sw.js`, red primero) hace que la app instalada tome la versión nueva sola. Sube `VERSION` en `sw.js` en cambios grandes.
 - Verificación TWA: repo `fabperezr-creator/fabperezr-creator.github.io` (carpeta local `sitio-raiz/`, ignorada) sirve `/.well-known/assetlinks.json` con la huella SHA-256 de la llave.
