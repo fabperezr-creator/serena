@@ -7,6 +7,8 @@
 <meta name="theme-color" content="#f6b93b">
 <meta name="description" content="Traductor de conducta, alimentación y alergias para Serena, Boyera de Berna.">
 <link rel="manifest" href="manifest.webmanifest">
+<script src="firebase-config.js"></script>
+<script src="nube.js"></script>
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -41,6 +43,28 @@ button:focus-visible,input:focus-visible,label.chip:focus-within{outline:3px sol
 label.chip{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:14px;background:var(--chip);border:1.5px solid var(--line);cursor:pointer;font-size:15px;line-height:1.25}
 label.chip input{position:absolute;opacity:0;width:1px;height:1px}
 label.chip:has(input:checked){background:var(--acc);border-color:var(--acc);color:#fff}
+body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+.home-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.home-card{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px;border-radius:20px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font:15px/1.4 "Nunito Sans",sans-serif}
+.home-card .ico{font-size:30px;line-height:1}
+.home-card b{font:600 18px/1.15 Fredoka,sans-serif;margin-top:4px}
+.home-card span:last-child{color:var(--mut)}
+.home-card:active{transform:scale(.98)}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1.5px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+.bnav button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:58px;justify-content:center;border:0;background:transparent;color:var(--mut);font:700 12px "Nunito Sans",sans-serif;border-radius:14px;cursor:pointer}
+.bnav button span{font-size:22px;line-height:1}
+.bnav button[aria-current=page]{color:var(--ink);background:var(--chip)}
+details.grp{border:1.5px solid var(--line);border-radius:16px;padding:4px 14px;background:var(--card)}
+details.grp>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;cursor:pointer;list-style:none}
+details.grp>summary::-webkit-details-marker{display:none}
+details.grp>summary::after{content:"＋";font-weight:800;color:var(--mut)}
+details.grp[open]>summary::after{content:"−"}
+details.grp>summary h3{margin:0}
+details.grp .cnt{margin-left:auto;font-size:12px;font-weight:800;color:#fff;background:var(--acc);border-radius:999px;padding:2px 8px}
+details.grp .cnt:empty{display:none}
+details.grp .chips{padding-bottom:12px}
+details.card>summary{cursor:pointer}
+.who{font-size:12px;font-weight:800;color:var(--mut)}
 label.chip.sug{outline:2px dashed var(--sun);outline-offset:2px}
 label.chip.sug::after{content:"video";font-size:11px;font-weight:800;margin-left:6px;padding:1px 6px;border-radius:6px;background:var(--sun);color:var(--sunInk)}
 #vid video{width:100%;max-height:60vh;border-radius:14px;background:#000;display:block}
@@ -98,14 +122,12 @@ footer{border-top:1.5px solid var(--line)}
 </head>
 <body>
 <header class="band"><div class="wrap">
-<h1>El traductor de Serena</h1>
-<p>Boyera de Berna. Marca lo que ves y escuchas, o sube una grabación de su ladrido. El traductor parte de lo que dice la investigación en etología canina, y cada vez que registras qué quería Serena de verdad, aprende cómo se expresa ella.</p>
-<div class="tabs" role="tablist">
-<button class="tab" role="tab" id="t-con" aria-selected="true">Conducta y contexto</button>
-<button class="tab" role="tab" id="t-aud" aria-selected="false">Analizar un sonido</button>
-<button class="tab" role="tab" id="t-ali" aria-selected="false">Alimentación</button>
-<button class="tab" role="tab" id="t-alg" aria-selected="false">Alergias</button>
+<div style="display:flex;align-items:center;gap:14px">
+<img src="icons/icon-192.png" alt="" style="width:56px;height:56px;border-radius:16px">
+<div><h1 style="font-size:clamp(28px,6vw,44px)">Serena</h1>
+<p style="margin:2px 0 0;font-size:15px">Su traductora de bolsillo · Boyera de Berna</p></div>
 </div>
+<p style="margin-top:12px"><span class="pill" id="famPill" style="font-size:14px;white-space:normal;display:inline-block;background:#fff8;border-color:#2a1d1433;color:#2a1d14">Guardado en este celular</span></p>
 <button class="tab hidden" id="instApp" style="margin-top:12px;background:#2a1d14;color:#f6b93b">⬇ Instalar app en este celular</button>
 <script>
 {let ev=null;const b=document.getElementById('instApp');
@@ -116,27 +138,56 @@ addEventListener('appinstalled',()=>b.classList.add('hidden'));}
 </div></header>
 
 <main>
-<section class="band" id="p-con"><div class="wrap">
+<section class="band" id="p-home"><div class="wrap">
+<div class="card hidden" id="invite" style="margin-bottom:16px;border-color:var(--acc)"></div>
+<div class="card hidden" id="hola" style="margin-bottom:16px"></div>
+<h2 id="saludo">¿Qué quieres saber de Serena?</h2>
+<div class="home-grid">
+<button class="home-card" data-go="con"><span class="ico">💬</span><b>¿Qué me quiere decir?</b><span>Toca lo que ves o escuchas y te digo qué siente.</span></button>
+<button class="home-card" data-go="con" data-video="1"><span class="ico">🎥</span><b>Analizar un video o audio</b><span>Sube una grabación y la app busca sus señales.</span></button>
+<button class="home-card" data-go="ali"><span class="ico">🍽️</span><b>¿Está comiendo bien?</b><span>Revisa cómo come y cuánto le toca al día.</span></button>
+<button class="home-card" data-go="alg"><span class="ico">🐾</span><b>Comezón y alergias</b><span>Qué le da comezón y su diario de piel.</span></button>
+</div>
+<div class="card" id="aprendido" style="margin-top:18px"></div>
+<div class="card" id="familia" style="margin-top:14px"></div>
+<details class="card" style="margin-top:14px"><summary><h3 style="display:inline">¿Cómo aprende la app?</h3></summary>
+<ol style="margin:10px 0 0;padding-left:22px">
+<li>Tocas lo que ves (cola, sonido, qué está pasando) y la app te dice lo más probable, según estudios de comportamiento canino.</li>
+<li>Cuando sepas qué quería Serena de verdad, respondes <b>«¿Acertamos?»</b>.</li>
+<li>Con cada respuesta la app ajusta sus lecturas a cómo se expresa <b>ella</b>. Lo que anote cualquier persona de la familia cuenta para todos.</li>
+</ol></details>
+</div></section>
+
+<nav class="bnav" aria-label="Secciones">
+<button data-go="home" aria-current="page"><span>🏠</span>Inicio</button>
+<button data-go="con"><span>💬</span>Traducir</button>
+<button data-go="ali"><span>🍽️</span>Comida</button>
+<button data-go="alg"><span>🐾</span>Alergias</button>
+</nav>
+
+<section class="band hidden" id="p-con"><div class="wrap">
 <div class="card" id="vid" style="margin-bottom:clamp(18px,3vw,32px)">
-<h2 style="margin-bottom:6px">Analizar un video de Serena</h2>
-<p class="note" style="margin:0">Sube un video (hasta 60 segundos). La app detecta a Serena, mide cuánto se mueve, si baja la postura, si se congela, se acerca o se aleja, y analiza su sonido. Marca abajo las señales que encuentre (con la etiqueta «video») y te muestra los momentos clave para que revises cola, orejas y boca. Todo se procesa en tu teléfono: el video no se envía a internet.</p>
-<label class="drop" style="margin-top:12px">Elige un video
-<input type="file" id="vfile" accept="video/*"></label>
+<h2 style="margin-bottom:6px">🎥 Video o audio (opcional)</h2>
+<p class="note" style="margin:0">Sube un video o una grabación de hasta 1 minuto. La app busca a Serena, ve cómo se mueve y escucha su sonido, y marca abajo lo que encuentre con la etiqueta «video». Todo se procesa en tu celular.</p>
+<label class="drop" style="margin-top:12px">Elegir video o audio
+<input type="file" id="vfile" accept="video/*,audio/*"></label>
 <div id="vout"></div>
 </div>
 <div class="grid">
 <div id="form"></div>
 <aside class="res" id="resbox"><div class="empty" id="res" aria-live="polite"></div>
 <div id="log" class="hidden" style="border-top:1.5px solid var(--line);margin-top:18px;padding-top:16px">
-<h3>¿Qué resultó ser?</h3>
-<p class="note" style="margin:0 0 10px">Cuando sepas qué quería Serena, márcalo y guárdalo. Así el traductor aprende sus señales.</p>
-<div class="chips" id="outs"></div>
-<input class="search" id="nota" type="text" maxlength="200" placeholder="Nota opcional: «quería salir al jardín»" aria-label="Nota" style="margin-top:10px;max-width:none">
-<div class="act"><button class="btn pri" id="save">Guardar en su diario</button><span class="note" id="savemsg" style="align-self:center"></span></div>
+<h3>¿Acertamos?</h3>
+<p class="note" style="margin:0 0 6px">Cuando sepas qué quería Serena, díselo a la app. Así aprende cómo se expresa ella.</p>
+<input class="search" id="nota" type="text" maxlength="200" placeholder="Nota opcional: «quería salir al jardín»" aria-label="Nota" style="margin-top:6px;max-width:none">
+<div class="act"><button class="btn pri" id="yes">👍 Sí, era eso</button><button class="btn" id="no">No, era otra cosa</button></div>
+<div id="noBox" class="hidden" style="margin-top:12px"><p style="margin:0 0 8px;font-weight:700">¿Qué era?</p><div class="chips" id="outs"></div>
+<div class="act"><button class="btn pri" id="save">Guardar</button></div></div>
+<p class="note" id="savemsg" style="margin:10px 0 0"></p>
 </div></aside>
 </div></div></section>
 
-<section class="band" id="diario" style="border-top:1.5px solid var(--line)"><div class="wrap">
+<section class="band hidden" id="diario" style="border-top:1.5px solid var(--line)"><div class="wrap">
 <h2>Diario de Serena</h2>
 <p class="note" id="dbnote">Cargando su diario…</p>
 <div class="kpis" id="stats"></div>
@@ -215,14 +266,14 @@ addEventListener('appinstalled',()=>b.classList.add('hidden'));}
 <aside class="res" id="algRes" aria-live="polite"></aside>
 </div></section>
 
-<section class="band" style="background:var(--chip)"><div class="wrap">
+<section class="band hidden" id="dicc" style="background:var(--chip)"><div class="wrap">
 <h2>Diccionario de señales</h2>
 <p class="note">Cada señal por sí sola dice poco; su significado cambia con el resto del cuerpo y la situación. Aquí está lo que suele indicar con más frecuencia.</p>
 <input class="search" id="q" type="search" placeholder="Busca: cola, bostezo, gruñido…" aria-label="Buscar señal">
 <div class="dict" id="dict"></div>
 </div></section>
 
-<section class="band"><div class="wrap">
+<section class="band hidden" id="ciencia"><div class="wrap">
 <h2>En qué se basa</h2>
 <div class="sci" id="sci"></div>
 <div class="warn" style="margin-top:18px">Ningún traductor puede convertir ladridos en frases exactas: los perros no tienen palabras, expresan emociones e intenciones. Esta plataforma da la interpretación más probable según la evidencia. Ante señales de dolor, agresión o cambios bruscos de conducta, consulta a un veterinario o a un etólogo clínico.</div>
@@ -333,7 +384,9 @@ const G=[
 const $=s=>document.querySelector(s);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-$('#form').innerHTML='<h2>¿Qué ves y escuchas?</h2><p class="note" style="margin-top:-6px">Marca todas las que apliquen. Entre más señales combines, más confiable la lectura.</p>'+G.map(g=>`<div class="grp"><h3>${g.t}</h3><div class="chips">${g.o.map((o,i)=>`<label class="chip"><input type="checkbox" data-g="${g.id}" data-i="${i}">${esc(o[0])}</label>`).join('')}</div></div>`).join('');
+const ORD=['contexto','sonido','cola','cuerpo','mov','orejas','ojos','boca'],OPEN=['contexto','sonido','cola'];
+$('#form').innerHTML='<h2>¿Qué ves y escuchas?</h2><p class="note" style="margin-top:-6px">Toca lo que notes. No hace falta llenar todo: con 2 o 3 señales ya hay una lectura.</p>'+ORD.map(id=>G.find(g=>g.id===id)).filter(Boolean).map(g=>`<details class="grp"${OPEN.includes(g.id)?' open':''}><summary><h3>${g.t}</h3><span class="cnt"></span></summary><div class="chips">${g.o.map((o,i)=>`<label class="chip"><input type="checkbox" data-g="${g.id}" data-i="${i}">${esc(o[0])}</label>`).join('')}</div></details>`).join('');
+const counts=()=>document.querySelectorAll('#form details.grp').forEach(d=>{const n=d.querySelectorAll('input:checked').length;d.querySelector('.cnt').textContent=n?n+(n>1?' marcadas':' marcada'):''});
 
 /* Aprendizaje de Serena */
 let REG=[],cur=null,touched=false;
@@ -343,6 +396,7 @@ $('#outs').innerHTML=K.map(k=>`<label class="chip"><input type="radio" name="out
 $('#outs').addEventListener('change',()=>{touched=true});
 
 function render(){
+ counts();
  const sel=[...document.querySelectorAll('#form input:checked')];
  const keys=sel.map(c=>{const g=G.find(x=>x.id===c.dataset.g);return g.id+'|'+g.o[+c.dataset.i][0]});
  const sc=Object.fromEntries(K.map(k=>[k,0]));
@@ -359,8 +413,7 @@ function render(){
  const margin=(sc[ord[0]]-sc[ord[1]])/tot;
  const conf=Math.min(95,Math.round(30+groups.size*8+margin*60+used*4));
  const lvl=conf>=70?'Alta':conf>=50?'Media':'Baja';
- cur={sel:keys,pred:ord[0]};
- if(!touched){const o=document.querySelector(`#outs input[value="${ord[0]}"]`);if(o)o.checked=true}
+ cur={sel:keys,pred:ord[0]};$('#yes').textContent='👍 Sí, era '+top.n.toLowerCase();
  const warns=[];
  if(keys.some(s=>s.includes('Arcadas')))warns.push('URGENTE: arcadas sin vomitar o panza hinchada pueden ser torsión gástrica, una emergencia frecuente en razas grandes como la suya. Llévala al veterinario ahora mismo.');
  if(keys.some(s=>s.includes('Jadeo'))&&keys.some(s=>s.includes('calor')))warns.push('Con su manto grueso, jadeo fuerte con calor puede ser golpe de calor: llévala a la sombra, dale agua fresca y moja su panza y patas. Si no mejora, al veterinario.');
@@ -378,33 +431,24 @@ function render(){
  $('#copy').onclick=async e=>{const t=`Serena dice: «${top.p}» (${top.n}, confianza ${lvl.toLowerCase()}). Qué hacer: ${top.d}`;try{await navigator.clipboard.writeText(t);e.target.textContent='¡Copiada!'}catch(_){e.target.textContent='No se pudo copiar'}};
  $('#reset').onclick=clearForm;
 }
-function clearForm(){document.querySelectorAll('#form input').forEach(c=>c.checked=false);document.querySelectorAll('#form .sug').forEach(l=>l.classList.remove('sug'));touched=false;document.querySelectorAll('#outs input').forEach(c=>c.checked=false);$('#nota').value='';render();$('#form').scrollIntoView({behavior:'smooth'})}
+function clearForm(){document.querySelectorAll('#form input').forEach(c=>c.checked=false);document.querySelectorAll('#form .sug').forEach(l=>l.classList.remove('sug'));touched=false;document.querySelectorAll('#outs input').forEach(c=>c.checked=false);$('#nota').value='';$('#noBox').classList.add('hidden');render();$('#form').scrollIntoView({behavior:'smooth'})}
 $('#form').addEventListener('change',render);render();
 
-/* Almacenamiento: base de datos del artifact, o el navegador como respaldo */
-let DB=null,col=null;const LS='serena-diario';
-function lsLoad(){try{return JSON.parse(localStorage.getItem(LS)||'[]')}catch(_){return[]}}
-function lsSave(){try{localStorage.setItem(LS,JSON.stringify(REG))}catch(_){}}
-function useLocal(msg){DB=null;REG=lsLoad();$('#dbnote').textContent=msg;renderDiary();render()}
-(async()=>{
- let db=null;try{db=window.claude&&claude.use?await claude.use('db'):null}catch(_){db=null}
- if(!db)return useLocal('El diario se guarda en este navegador. Ábrelo desde tu cuenta de Claude para que se guarde en la nube.');
- DB=db;col=db.collection('serena');
- const tm=setTimeout(()=>{$('#dbnote').textContent='No pude conectar con su diario todavía; lo que veas puede no estar actualizado.'},10000);
- col.orderBy('t','desc').limit(1000).onSnapshot(s=>{if(!s.metadata.fromCache)clearTimeout(tm);REG=s.docs.map(d=>Object.assign({id:d.id},d.data()));$('#dbnote').textContent='Su diario se guarda en tu cuenta y está disponible en todos tus dispositivos.';renderDiary();render()},
- e=>{clearTimeout(tm);useLocal('No pude abrir el diario en la nube; por ahora se guarda en este navegador.')});
-})();
+/* Almacenamiento compartido (nube.js): en este celular o con la familia */
+const ST=window.SerenaStore;
+const STATUS={local:'Guardado solo en este celular','sin-config':'Guardado solo en este celular',conectando:'Conectando con la familia…',nube:'✓ Compartido con tu familia','sin-conexion':'Sin internet: se sincroniza al volver',error:'No pude conectar con la familia'};
+ST.on('conducta',arr=>{REG=arr;renderDiary();render();renderHome()});
+ST.on('status',s=>{$('#famPill').textContent=STATUS[s]||s;$('#dbnote').textContent=ST.familia?'Este diario lo comparten todos los de tu familia; cada quien ve lo que anotan los demás.':'Por ahora el diario está solo en este celular. Para compartirlo, ve a Inicio › Familia.';renderHome()});
 
-$('#save').onclick=async()=>{
- if(!cur)return;const o=document.querySelector('#outs input:checked');const m=$('#savemsg');
- if(!o){m.textContent='Elige qué resultó ser.';return}
- const rec={t:Date.now(),sel:cur.sel,pred:cur.pred,res:o.value,nota:$('#nota').value.trim().slice(0,200)};
- $('#save').disabled=true;m.textContent='Guardando…';
- try{if(DB)await col.add(rec);else{rec.id='l'+rec.t;REG.unshift(rec);lsSave();renderDiary()}
-  m.textContent='Guardado. Serena te lo agradece.';clearForm()}
- catch(e){m.textContent=e&&e.code==='quota_exceeded'?'El diario está lleno; borra registros viejos.':'No se pudo guardar. Intenta de nuevo.'}
- $('#save').disabled=false;
-};
+async function saveRec(res){
+ if(!cur)return;const m=$('#savemsg');
+ const rec={sel:cur.sel,pred:cur.pred,res,nota:$('#nota').value.trim().slice(0,200)};
+ try{await ST.add('conducta',rec);clearForm();m.textContent=res===rec.pred?'¡Guardado! Una lectura confirmada más para la app.':'¡Guardado! La app aprendió algo nuevo de Serena.';setTimeout(()=>{m.textContent=''},6000)}
+ catch(e){m.textContent='No se pudo guardar. Intenta de nuevo.'}
+}
+$('#yes').onclick=()=>cur&&saveRec(cur.pred);
+$('#no').onclick=()=>{$('#noBox').classList.remove('hidden');$('#noBox').scrollIntoView({behavior:'smooth',block:'nearest'})};
+$('#save').onclick=()=>{const o=document.querySelector('#outs input:checked');if(!o){$('#savemsg').textContent='Toca qué era.';return}saveRec(o.value)};
 
 function renderDiary(){
  const n=REG.length,ok=REG.filter(r=>r.pred===r.res).length;
@@ -412,15 +456,67 @@ function renderDiary(){
  $('#stats').innerHTML=`<div class="kpi"><b>${n}</b><span>Registros</span></div><div class="kpi"><b>${n?Math.round(ok/n*100)+'%':'—'}</b><span>Acertó el traductor</span></div><div class="kpi"><b>${fav&&S[fav]?esc(S[fav].n):'—'}</b><span>Lo que más expresa</span></div>`;
  const L=learned();const pats=Object.keys(L).filter(s=>L[s]._>=2).map(s=>{const l=L[s];const k=K.slice().sort((a,b)=>(l[b]||0)-(l[a]||0))[0];return{s,k,p:(l[k]||0)/l._,N:l._}}).sort((a,b)=>b.N-a.N).slice(0,12);
  $('#learn').innerHTML=pats.length?pats.map(x=>`<div class="card" style="padding:10px 14px"><b>${esc(lab(x.s))}</b><p>En Serena suele ser <b>${esc(S[x.k].n.toLowerCase())}</b> (${Math.round(x.p*100)}% de ${x.N} veces)</p></div>`).join(''):'<p class="note">Aún no hay patrones. Después de unos cuantos registros aparecerán aquí.</p>';
- $('#list').innerHTML=n?REG.slice(0,20).map(r=>`<div class="card" style="margin-bottom:10px"><span class="tag">${esc(new Date(r.t).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'}))}</span><h3>${esc(S[r.res]?S[r.res].n:'—')}${r.pred!==r.res&&S[r.pred]?` <span class="note" style="font-size:13px">(el traductor dijo ${esc(S[r.pred].n.toLowerCase())})</span>`:''}</h3><p>${esc((r.sel||[]).map(s=>s.split('|')[1]).join(' · '))}</p>${r.nota?`<p><i>${esc(r.nota)}</i></p>`:''}<button class="btn" data-del="${esc(r.id)}" style="margin-top:8px;min-height:36px;font-size:14px">Borrar</button></div>`).join(''):'<p class="note">Todavía no hay registros. Traduce una conducta y guarda qué resultó ser.</p>';
+ $('#list').innerHTML=n?REG.slice(0,20).map(r=>`<div class="card" style="margin-bottom:10px"><span class="tag">${esc(new Date(r.t).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'}))}</span>${r.quien?` <span class="who">· anotó ${esc(r.quien)}</span>`:''}<h3>${esc(S[r.res]?S[r.res].n:'—')}${r.pred!==r.res&&S[r.pred]?` <span class="note" style="font-size:13px">(el traductor dijo ${esc(S[r.pred].n.toLowerCase())})</span>`:''}</h3><p>${esc((r.sel||[]).map(s=>s.split('|')[1]).join(' · '))}</p>${r.nota?`<p><i>${esc(r.nota)}</i></p>`:''}<button class="btn" data-del="${esc(r.id)}" style="margin-top:8px;min-height:36px;font-size:14px">Borrar</button></div>`).join(''):'<p class="note">Todavía no hay registros. Traduce una conducta y guarda qué resultó ser.</p>';
 }
 $('#list').addEventListener('click',async e=>{const id=e.target.dataset&&e.target.dataset.del;if(!id)return;e.target.disabled=true;
- try{if(DB)await col.doc(id).delete();else{REG=REG.filter(r=>r.id!==id);lsSave();renderDiary();render()}}catch(_){e.target.disabled=false;e.target.textContent='No se pudo borrar'}});
+ if(!confirm('¿Borrar este registro? También se borra para tu familia.')){e.target.disabled=false;return}
+ try{await ST.del('conducta',id)}catch(_){e.target.disabled=false;e.target.textContent='No se pudo borrar'}});
 
 
 /* Pestañas */
-const tabs={'t-con':['#p-con','#diario'],'t-aud':['#p-aud'],'t-ali':['#p-ali'],'t-alg':['#p-alg']};
-for(const id in tabs)$('#'+id).onclick=()=>{for(const j in tabs){$('#'+j).setAttribute('aria-selected',j===id);tabs[j].forEach(s=>$(s).classList.toggle('hidden',j!==id))};window.dispatchEvent(new Event('serena-tab'))};
+/* Navegación: Inicio, Traducir, Comida, Alergias (el botón «atrás» del celular regresa) */
+const VIEWS={home:['#p-home'],con:['#p-con','#diario','#dicc','#ciencia'],ali:['#p-ali'],alg:['#p-alg']};
+const ALL=['#p-home','#p-con','#diario','#dicc','#ciencia','#p-ali','#p-alg','#p-aud'];
+function show(v){if(!VIEWS[v])v='home';ALL.forEach(s=>$(s).classList.toggle('hidden',!VIEWS[v].includes(s)));
+ document.querySelectorAll('.bnav button').forEach(b=>b.toggleAttribute('aria-current',b.dataset.go===v));if(v==='home')renderHome();window.dispatchEvent(new Event('serena-tab'))}
+function go(v,video){if(location.hash.slice(1)!==v)location.hash=v;else show(v);scrollTo(0,0);if(video)setTimeout(()=>{$('#vid').scrollIntoView({behavior:'smooth'});$('#vfile').click()},150)}
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();go(b.dataset.go,b.dataset.video)}});
+show(location.hash.slice(1)||'home');
+
+/* Inicio: lo aprendido y la familia */
+function ago(t){const s=(Date.now()-t)/1000;if(s<90)return'hace un momento';if(s<3600)return'hace '+Math.round(s/60)+' min';if(s<86400)return'hace '+Math.round(s/3600)+' h';const d=Math.round(s/86400);return d===1?'ayer':'hace '+d+' días'}
+function renderHome(){
+ if(!$('#aprendido'))return;
+ const q=ST.quien();$('#saludo').textContent=q?`Hola, ${q}. ¿Qué quieres saber de Serena?`:'¿Qué quieres saber de Serena?';
+ const n=REG.length,ok=REG.filter(r=>r.pred===r.res).length,AL=ST.list('alergias');
+ const L=learned();const pats=Object.keys(L).filter(s=>L[s]._>=2).map(s=>{const l=L[s];const k=K.slice().sort((a,b)=>(l[b]||0)-(l[a]||0))[0];return{s,k,p:(l[k]||0)/l._,N:l._}}).filter(x=>x.p>=.6).sort((a,b)=>b.N-a.N).slice(0,3);
+ const act=[...REG.map(r=>({t:r.t,q:r.quien,txt:'tradujo: '+(S[r.res]?S[r.res].n.toLowerCase():'—')})),...AL.map(r=>({t:r.t,q:r.quien,txt:`anotó comezón ${r.itch}/10`}))].sort((a,b)=>b.t-a.t).slice(0,4);
+ const byP={};AL.forEach(r=>{(byP[r.prot]=byP[r.prot]||[]).push(r.itch)});const ps=Object.keys(byP).filter(p=>byP[p].length>=2).map(p=>({p,a:byP[p].reduce((x,y)=>x+y,0)/byP[p].length})).sort((a,b)=>b.a-a.a);
+ $('#aprendido').innerHTML=`<h3>Lo que la app ya sabe de Serena</h3>
+ ${n+AL.length===0?'<p class="note" style="margin:0">Todavía nada. Empieza con «¿Qué me quiere decir?» y responde «¿Acertamos?» cuando sepas qué quería. Entre más anoten, mejor la conoce.</p>':`
+ <div class="kpis" style="margin:8px 0"><div class="kpi"><b>${n}</b><span>Traducciones guardadas</span></div><div class="kpi"><b>${n?Math.round(ok/n*100)+'%':'—'}</b><span>Veces que acertó</span></div><div class="kpi"><b>${AL.length}</b><span>Registros de comezón</span></div></div>
+ ${pats.length?'<p style="margin:6px 0 4px;font-weight:700">Ya aprendió que en Serena…</p><ul style="margin:0;padding-left:20px">'+pats.map(x=>`<li><b>${esc(x.s.split('|')[1].toLowerCase())}</b> suele ser <b>${esc(S[x.k].n.toLowerCase())}</b> <span class="note">(${x.N} veces)</span></li>`).join('')+'</ul>':`<p class="note" style="margin:4px 0">Cuando una misma señal se repita y le digan a la app qué significaba, aquí aparecerá lo que aprendió de ella.</p>`}
+ ${ps.length>1&&ps[0].a-ps[ps.length-1].a>=2?`<p style="margin:8px 0 0">🐾 Con <b>${esc(ps[0].p.split(' (')[0].toLowerCase())}</b> ha tenido más comezón (${ps[0].a.toFixed(1)}/10).</p>`:''}
+ ${act.length?'<p style="margin:12px 0 4px;font-weight:700">Lo último</p>'+act.map(a=>`<p class="note" style="margin:2px 0">${a.q?esc(a.q)+' ':''}${esc(a.txt)} · ${ago(a.t)}</p>`).join(''):''}`}`;
+ renderFamilia();
+}
+function renderFamilia(){
+ const box=$('#familia');if(!box)return;
+ // Nombre de quien usa este celular
+ const hola=$('#hola');
+ if(!ST.quien()){hola.classList.remove('hidden');hola.innerHTML=`<h3>¿Cómo te llamas?</h3><p class="note" style="margin:0 0 8px">Así tu familia sabe quién anotó cada cosa.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><input class="search" id="qName" maxlength="30" placeholder="Tu nombre" style="flex:1;max-width:none"><button class="btn pri" id="qOk">Listo</button></div>`;
+  $('#qOk').onclick=()=>{const v=$('#qName').value.trim();if(!v)return;ST.setQuien(v);hola.classList.add('hidden');renderHome()}}
+ else hola.classList.add('hidden');
+ // Invitación recibida
+ const inv=window.SERENA_INVITACION,ib=$('#invite');
+ if(inv&&ST.nubeDisponible&&ST.familia!==inv){ib.classList.remove('hidden');ib.innerHTML=`<h3>🐾 Te invitaron a la familia de Serena</h3><p class="note" style="margin:0 0 8px">Al unirte verás todo lo que anoten los demás y ellos verán lo tuyo.${REG.length||ST.list('alergias').length?' Lo que ya tienes en este celular también se compartirá.':''}</p><div class="act"><button class="btn pri" id="invOk">Unirme</button><button class="btn" id="invNo">Ahora no</button></div>`;
+  $('#invOk').onclick=()=>{ST.unirse(inv);window.SERENA_INVITACION=null;history.replaceState(null,'',location.pathname+location.hash);ib.classList.add('hidden')};
+  $('#invNo').onclick=()=>{window.SERENA_INVITACION=null;ib.classList.add('hidden')}}
+ else ib.classList.add('hidden');
+ if(!ST.nubeDisponible){box.innerHTML='<h3>👨‍👩‍👧 Familia</h3><p class="note" style="margin:0">Pronto podrás compartir el diario de Serena con tu familia.</p>';return}
+ if(!ST.familia){box.innerHTML=`<h3>👨‍👩‍👧 Compartir con tu familia</h3><p class="note" style="margin:0 0 8px">Ahora todo está solo en este celular. Comparte para que tu pareja o tu familia vean lo mismo y la app aprenda de lo que anoten todos.</p><button class="btn pri" id="famNew">Compartir con mi familia</button>`;
+  $('#famNew').onclick=()=>{ST.crearFamilia();renderFamilia()};return}
+ const link=ST.ligaInvitacion(),quienes=[...new Set([...REG,...ST.list('alergias')].map(r=>r.quien).filter(Boolean))];
+ box.innerHTML=`<h3>👨‍👩‍👧 Familia de Serena</h3><p style="margin:0 0 6px">${esc(STATUS[ST.status]||'')}${quienes.length?' · '+quienes.map(esc).join(', '):''}</p>
+ <p class="note" style="margin:0 0 8px">Para invitar a alguien, mándale esta liga. Al abrirla en su celular y tocar «Unirme», verán lo mismo.</p>
+ <div class="act"><button class="btn pri" id="famShare">Invitar por WhatsApp u otra app</button><button class="btn" id="famCopy">Copiar liga</button></div>
+ <details style="margin-top:10px"><summary class="note">Opciones</summary><p class="note">Quien tenga la liga puede ver y anotar en el diario de Serena; compártela solo con tu familia.</p><button class="btn" id="famOut">Dejar de compartir en este celular</button></details>`;
+ $('#famShare').onclick=async()=>{const txt='Únete al diario de Serena para que veamos lo mismo: ';try{if(navigator.share)await navigator.share({title:'Serena',text:txt,url:link});else location.href='https://wa.me/?text='+encodeURIComponent(txt+link)}catch(_){}};
+ $('#famCopy').onclick=async e=>{try{await navigator.clipboard.writeText(link);e.target.textContent='¡Copiada!'}catch(_){prompt('Copia esta liga:',link)}};
+ $('#famOut').onclick=()=>{if(confirm('Este celular dejará de ver el diario compartido. Los datos de la familia no se borran. ¿Continuar?')){ST.salir();renderFamilia()}};
+}
+renderHome();
 
 /* Diccionario */
 const all=G.flatMap(g=>g.o.map(o=>{const w=o[1],ks=Object.keys(w).sort((a,b)=>w[b]-w[a]);return{g:g.t,s:o[0],k:ks}}));

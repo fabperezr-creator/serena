@@ -2,10 +2,8 @@
 (()=>{
 const $=s=>document.querySelector(s);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const KEY='serena-salud';
-let DATA;try{DATA=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(_){DATA={}}
-DATA.alg=DATA.alg||[];
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DATA));return true}catch(_){return false}};
+const ST=window.SerenaStore;
+const DATA={alg:ST.list('alergias')};
 const chips=(id,groups)=>groups.map(g=>`<div class="grp"><h3>${esc(g.t)}</h3><div class="chips">${g.o.map((o,i)=>`<label class="chip"><input type="checkbox" data-g="${g.id}" data-i="${i}">${esc(o[0])}</label>`).join('')}</div></div>`).join('');
 const picked=(form,groups)=>[...document.querySelectorAll(form+' input:checked')].map(c=>groups.find(g=>g.id===c.dataset.g).o[+c.dataset.i]);
 
@@ -108,9 +106,10 @@ function renderAli(){
  <li>Tóxicos para perros: uva y pasa, chocolate, cebolla, ajo, xilitol, aguacate en grandes cantidades, alcohol, huesos cocidos.</li></ul></div>`;
 }
 $('#p-ali').addEventListener('input',renderAli);$('#p-ali').addEventListener('change',renderAli);
-const PW='serena-ali-form';
-try{const p=JSON.parse(localStorage.getItem(PW)||'{}');['peso','etapa','ester','activ','bcs','kcal'].forEach(i=>{if(p[i]!=null)$('#'+i).value=p[i]})}catch(_){}
-$('#p-ali').addEventListener('change',()=>{const p={};['peso','etapa','ester','activ','bcs','kcal'].forEach(i=>p[i]=$('#'+i).value);try{localStorage.setItem(PW,JSON.stringify(p))}catch(_){}});
+// La ración (peso, alimento…) se comparte con la familia
+const RF=['peso','etapa','ester','activ','bcs','kcal'];
+ST.on('ajustes',a=>{const p=a.racion;if(!p)return;const act=document.activeElement;RF.forEach(i=>{if(p[i]!=null&&$('#'+i)!==act)$('#'+i).value=p[i]});renderAli()});
+$('#p-ali').addEventListener('change',()=>{const p={};RF.forEach(i=>p[i]=$('#'+i).value);ST.setAjuste('racion',p)});
 renderAli();
 
 /* ================= ALERGIAS ================= */
@@ -186,11 +185,11 @@ const today=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOff
 $('#aDate').value=today();
 if(DATA.alg.length)$('#aProt').value=DATA.alg[0].prot;
 $('#aSave').onclick=()=>{
- const r={id:'a'+Date.now(),f:$('#aDate').value||today(),prot:$('#aProt').value,itch:+$('#aItch').value,poop:$('#aPoop').value,nota:$('#aNota').value.trim().slice(0,200)};
- DATA.alg.push(r);DATA.alg.sort((a,b)=>b.f.localeCompare(a.f)||b.id.localeCompare(a.id));
- $('#aMsg').textContent=save()?'Guardado.':'No se pudo guardar en este dispositivo.';$('#aNota').value='';renderDiary();
+ const f=$('#aDate').value||today();
+ const r={f,t:f===today()?Date.now():(Date.parse(f+'T12:00')||Date.now()),prot:$('#aProt').value,itch:+$('#aItch').value,poop:$('#aPoop').value,nota:$('#aNota').value.trim().slice(0,200)};
+ ST.add('alergias',r).then(()=>{$('#aMsg').textContent='Guardado.';$('#aNota').value='';setTimeout(()=>{$('#aMsg').textContent=''},5000)}).catch(()=>{$('#aMsg').textContent='No se pudo guardar. Intenta de nuevo.'});
 };
-$('#aList').addEventListener('click',e=>{const id=e.target.dataset&&e.target.dataset.del;if(!id)return;DATA.alg=DATA.alg.filter(r=>r.id!==id);save();renderDiary()});
+$('#aList').addEventListener('click',e=>{const id=e.target.dataset&&e.target.dataset.del;if(!id)return;if(confirm('¿Borrar este registro? También se borra para tu familia.'))ST.del('alergias',id)});
 function renderDiary(){
  const R=DATA.alg,n=R.length;
  const avg=a=>a.length?a.reduce((s,r)=>s+r.itch,0)/a.length:null;
@@ -203,7 +202,7 @@ function renderDiary(){
  const by={};R.forEach(r=>{(by[r.prot]=by[r.prot]||[]).push(r)});
  const ps=Object.keys(by).filter(p=>by[p].length>=2).map(p=>({p,a:avg(by[p]),n:by[p].length})).sort((a,b)=>b.a-a.a);
  $('#aProtBars').innerHTML=ps.length?`<h3 style="margin:6px 0 4px">Comezón promedio por proteína</h3>`+ps.map(x=>`<div class="bar"><span>${esc(x.p.split(' (')[0])}</span><i><b style="width:${x.a*10}%"></b></i><span>${x.a.toFixed(1)}</span></div>`).join('')+(ps.length>1&&ps[0].a-ps[ps.length-1].a>=2?`<p class="note">Con <b>${esc(ps[0].p.split(' (')[0].toLowerCase())}</b> tuvo más comezón (${ps[0].a.toFixed(1)} contra ${ps[ps.length-1].a.toFixed(1)}). Es una pista, no un diagnóstico: la temporada o las pulgas también influyen. Coméntalo con su veterinario.</p>`:'<p class="note">Aún no hay diferencias claras entre proteínas.</p>'):'<p class="note">Con al menos 2 registros por proteína verás aquí la comparación.</p>';
- $('#aList').innerHTML=R.slice(0,15).map(r=>`<div class="card" style="margin-bottom:8px"><span class="tag">${esc(new Date(r.f+'T12:00').toLocaleDateString('es-MX',{dateStyle:'medium'}))}</span><h3>Comezón ${r.itch}/10 · ${esc(r.prot.split(' (')[0])}</h3><p>Heces: ${esc({ok:'normales',blanda:'blandas',diarrea:'diarrea'}[r.poop])}${r.nota?' · <i>'+esc(r.nota)+'</i>':''}</p><button class="btn" data-del="${esc(r.id)}" style="margin-top:6px;min-height:36px;font-size:14px">Borrar</button></div>`).join('');
+ $('#aList').innerHTML=R.slice(0,15).map(r=>`<div class="card" style="margin-bottom:8px"><span class="tag">${esc(new Date(r.f+'T12:00').toLocaleDateString('es-MX',{dateStyle:'medium'}))}</span><h3>Comezón ${r.itch}/10 · ${esc(r.prot.split(' (')[0])}</h3>${r.quien?`<span class="who">anotó ${esc(r.quien)}</span>`:''}<p>Heces: ${esc({ok:'normales',blanda:'blandas',diarrea:'diarrea'}[r.poop])}${r.nota?' · <i>'+esc(r.nota)+'</i>':''}</p><button class="btn" data-del="${esc(r.id)}" style="margin-top:6px;min-height:36px;font-size:14px">Borrar</button></div>`).join('');
  drawChart();
 }
 function drawChart(){
@@ -217,20 +216,24 @@ function drawChart(){
  g.strokeStyle=acc;g.lineWidth=2.5;g.beginPath();R.forEach((r,i)=>i?g.lineTo(x(i),y(r.itch)):g.moveTo(x(i),y(r.itch)));g.stroke();
  g.fillStyle=acc;R.forEach((r,i)=>{g.beginPath();g.arc(x(i),y(r.itch),3.5,0,7);g.fill()});
 }
-renderDiary();
+ST.on('alergias',a=>{DATA.alg=a;renderDiary()});
 addEventListener('serena-tab',drawChart);addEventListener('resize',drawChart);
 
 /* Respaldo */
 $('#bkExp').onclick=()=>{
- const b={app:'serena',v:1,fecha:new Date().toISOString(),salud:DATA,conducta:JSON.parse(localStorage.getItem('serena-diario')||'[]'),racion:JSON.parse(localStorage.getItem(PW)||'{}')};
+ const b={app:'serena',v:2,fecha:new Date().toISOString(),conducta:ST.list('conducta'),alergias:ST.list('alergias'),ajustes:ST.ajustes};
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(b,null,1)],{type:'application/json'}));a.download='serena-respaldo-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
  $('#bkMsg').textContent='Respaldo descargado.';
 };
 $('#bkImp').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;
  try{const b=JSON.parse(await f.text());if(b.app!=='serena')throw 0;
-  if(!confirm('Esto reemplaza los datos guardados en este dispositivo por los del respaldo. ¿Continuar?'))return;
-  localStorage.setItem(KEY,JSON.stringify(b.salud||{alg:[]}));localStorage.setItem('serena-diario',JSON.stringify(b.conducta||[]));localStorage.setItem(PW,JSON.stringify(b.racion||{}));location.reload()}
+  const con=b.conducta||[],alg=b.alergias||(b.salud&&b.salud.alg)||[],rac=(b.ajustes&&b.ajustes.racion)||b.racion;
+  if(!confirm(`Se agregarán ${con.length+alg.length} registros del respaldo${ST.familia?' al diario de tu familia':''}. Los que ya existan no se duplican. ¿Continuar?`))return;
+  for(const r of con)await ST.add('conducta',r);
+  for(const r of alg)await ST.add('alergias',Object.assign({t:Date.parse((r.f||'')+'T12:00')||Date.now()},r));
+  if(rac)await ST.setAjuste('racion',rac);
+  $('#bkMsg').textContent='Respaldo restaurado.'}
  catch(_){$('#bkMsg').textContent='Ese archivo no es un respaldo válido.'}
 };
 })();

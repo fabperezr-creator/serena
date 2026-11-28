@@ -1,0 +1,40 @@
+rules_version = '2';
+// Cada familia vive en /familias/{código}. El código es aleatorio (24 caracteres) y solo lo
+// conocen quienes recibieron la liga de invitación. Nadie puede listar las familias.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function codigoValido(fid) { return fid.size() >= 20 && fid.size() <= 40; }
+    function textoCorto(d, campo, max) { return !(campo in d) || (d[campo] is string && d[campo].size() <= max); }
+
+    match /familias/{fid} {
+      allow get: if codigoValido(fid);
+      allow create, update: if codigoValido(fid) && request.resource.data.keys().hasOnly(['v', 'actualizado']);
+
+      match /conducta/{id} {
+        allow get, list, delete: if codigoValido(fid);
+        allow create, update: if codigoValido(fid)
+          && request.resource.data.keys().hasOnly(['t', 'sel', 'pred', 'res', 'nota', 'quien'])
+          && request.resource.data.t is number
+          && request.resource.data.sel is list && request.resource.data.sel.size() <= 60
+          && textoCorto(request.resource.data, 'nota', 300)
+          && textoCorto(request.resource.data, 'quien', 40)
+          && textoCorto(request.resource.data, 'res', 30)
+          && textoCorto(request.resource.data, 'pred', 30);
+      }
+      match /alergias/{id} {
+        allow get, list, delete: if codigoValido(fid);
+        allow create, update: if codigoValido(fid)
+          && request.resource.data.keys().hasOnly(['t', 'f', 'prot', 'itch', 'poop', 'nota', 'quien'])
+          && request.resource.data.t is number
+          && request.resource.data.itch is number
+          && textoCorto(request.resource.data, 'nota', 300)
+          && textoCorto(request.resource.data, 'quien', 40)
+          && textoCorto(request.resource.data, 'prot', 80);
+      }
+      match /ajustes/{id} {
+        allow get, list: if codigoValido(fid);
+        allow create, update: if codigoValido(fid) && id == 'general' && request.resource.data.keys().hasOnly(['racion']);
+      }
+    }
+  }
+}

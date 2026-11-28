@@ -30,11 +30,26 @@ function suggest(list){
  let n=0;
  list.forEach(([g,txt])=>{const gi=C.G.find(x=>x.id===g);if(!gi)return;const idx=gi.o.findIndex(o=>o[0]===txt);if(idx<0)return;
   const inp=document.querySelector(`#form input[data-g="${g}"][data-i="${idx}"]`);if(!inp)return;
-  if(!inp.checked){inp.checked=true;inp.closest('label').classList.add('sug');n++}});
+  if(!inp.checked){inp.checked=true;inp.closest('label').classList.add('sug');const d=inp.closest('details');if(d)d.open=true;n++}});
  C.render();return n;
 }
 
+async function analyzeAudio(file){
+ const out=$('#vout');if(lastUrl)URL.revokeObjectURL(lastUrl);const url=lastUrl=URL.createObjectURL(file);
+ out.innerHTML=`<div class="vgrid"><div><audio src="${url}" controls style="width:100%;margin-top:8px"></audio></div><div id="vres" aria-live="polite"><p style="margin:0;font-weight:700">Escuchando…</p></div></div>`;
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();const buf=await ac.decodeAudioData(await file.arrayBuffer());try{ac.close()}catch(_){}
+  const a=C.analyze(buf),it=C.interpret(a),s=it.k?C.S[it.k]:null;
+  const n=it.c?suggest([['sonido',it.c]]):0;
+  $('#vres').innerHTML=`<div class="bubble" style="font-size:22px"><small>Por su sonido, probablemente dice…</small>${s?'«'+esc(s.p)+'»':'No pude traducirlo'}</div>
+  <p style="margin:0 0 8px">${esc(it.t)}</p>
+  <div class="kpis"><div class="kpi"><b>${a.f0?Math.round(a.f0)+' Hz':'—'}</b><span>Tono (${a.f0>650?'agudo':a.f0<420&&a.f0?'grave':'medio'})</span></div><div class="kpi"><b>${a.n}</b><span>Vocalizaciones</span></div></div>
+  <div class="ok">${n?'Marqué el sonido abajo con la etiqueta «video». ':''}Agrega lo que viste (qué estaba pasando, cola, cuerpo) para una lectura más completa.</div>`;
+ }catch(_){$('#vres').innerHTML='<div class="warn">No pude abrir esa grabación. Prueba con un audio .m4a, .mp3 o .wav.</div>'}
+}
+
 async function analyzeVideo(file){
+ if(file.type.startsWith('audio/'))return analyzeAudio(file);
  if(busy)return;busy=true;
  const out=$('#vout');if(lastUrl)URL.revokeObjectURL(lastUrl);const url=lastUrl=URL.createObjectURL(file);
  out.innerHTML=`<div class="vgrid"><div><video id="vv" src="${url}" controls playsinline preload="metadata"></video>
@@ -48,7 +63,7 @@ async function analyzeVideo(file){
   // Video oculto para muestrear cuadros sin mover el reproductor
   const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=url;
   await once(v,'loadeddata',15000);
-  if(!v.videoWidth)throw new Error('novideo');
+  if(!v.videoWidth){busy=false;return analyzeAudio(file)}
   const full=isFinite(v.duration)?v.duration:0,dur=Math.min(full,MAXS);if(dur<1)throw new Error('short');
 
   const audioP=(async()=>{try{const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();const buf=await ac.decodeAudioData(await file.arrayBuffer());const a=C.analyze(buf);try{ac.close()}catch(_){}return{a,it:C.interpret(a)}}catch(_){return null}})();
