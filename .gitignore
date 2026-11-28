@@ -7,3 +7,4 @@ android/
 *.apk
 *.aab
 .claude/settings.local.json
+sitio-raiz/
