@@ -8,3 +8,5 @@ android/
 *.aab
 .claude/settings.local.json
 sitio-raiz/
+firebase-debug.log
+.firebase/
