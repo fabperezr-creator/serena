@@ -41,6 +41,18 @@ button:focus-visible,input:focus-visible,label.chip:focus-within{outline:3px sol
 label.chip{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:14px;background:var(--chip);border:1.5px solid var(--line);cursor:pointer;font-size:15px;line-height:1.25}
 label.chip input{position:absolute;opacity:0;width:1px;height:1px}
 label.chip:has(input:checked){background:var(--acc);border-color:var(--acc);color:#fff}
+label.chip.sug{outline:2px dashed var(--sun);outline-offset:2px}
+label.chip.sug::after{content:"video";font-size:11px;font-weight:800;margin-left:6px;padding:1px 6px;border-radius:6px;background:var(--sun);color:var(--sunInk)}
+#vid video{width:100%;max-height:60vh;border-radius:14px;background:#000;display:block}
+.vgrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start;margin-top:12px}
+@media(max-width:900px){.vgrid{grid-template-columns:minmax(0,1fr)}}
+.moments{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(130px,45%),1fr));gap:10px;margin-top:10px}
+.moment{padding:0;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer;overflow:hidden;text-align:left;font:600 13px "Nunito Sans",sans-serif}
+.moment img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+.moment span{display:block;padding:6px 8px}
+.speeds{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.speeds .btn{min-height:38px;padding:0 12px;font-size:14px}
+.prog{height:8px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0}.prog b{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
 .res{position:sticky;top:16px;background:var(--card);border:1.5px solid var(--line);border-radius:22px;padding:20px}
 @media(max-width:900px){.res{position:static}}
 .bubble{position:relative;background:var(--sun);color:var(--sunInk);border-radius:22px;padding:20px 22px;font:600 clamp(22px,3.4vw,30px)/1.2 Fredoka,sans-serif;margin-bottom:22px}
@@ -60,7 +72,7 @@ label.chip:has(input:checked){background:var(--acc);border-color:var(--acc);colo
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .drop{display:block;border:2px dashed var(--line);border-radius:18px;padding:22px;text-align:center;background:var(--card);cursor:pointer}
 .drop input{display:block;margin:12px auto 0;font-size:16px;max-width:100%}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:16px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(120px,42%),1fr));gap:10px;margin:16px 0}
 .kpi{background:var(--chip);border-radius:14px;padding:12px}
 .kpi b{display:block;font:600 24px Fredoka,sans-serif;white-space:nowrap}
 .kpi span{font-size:13px;color:var(--mut)}
@@ -97,7 +109,15 @@ footer{border-top:1.5px solid var(--line)}
 </div></header>
 
 <main>
-<section class="band" id="p-con"><div class="wrap grid">
+<section class="band" id="p-con"><div class="wrap">
+<div class="card" id="vid" style="margin-bottom:clamp(18px,3vw,32px)">
+<h2 style="margin-bottom:6px">Analizar un video de Serena</h2>
+<p class="note" style="margin:0">Sube un video (hasta 60 segundos). La app detecta a Serena, mide cuánto se mueve, si baja la postura, si se congela, se acerca o se aleja, y analiza su sonido. Marca abajo las señales que encuentre (con la etiqueta «video») y te muestra los momentos clave para que revises cola, orejas y boca. Todo se procesa en tu teléfono: el video no se envía a internet.</p>
+<label class="drop" style="margin-top:12px">Elige un video
+<input type="file" id="vfile" accept="video/*"></label>
+<div id="vout"></div>
+</div>
+<div class="grid">
 <div id="form"></div>
 <aside class="res" id="resbox"><div class="empty" id="res" aria-live="polite"></div>
 <div id="log" class="hidden" style="border-top:1.5px solid var(--line);margin-top:18px;padding-top:16px">
@@ -107,7 +127,7 @@ footer{border-top:1.5px solid var(--line)}
 <input class="search" id="nota" type="text" maxlength="200" placeholder="Nota opcional: «quería salir al jardín»" aria-label="Nota" style="margin-top:10px;max-width:none">
 <div class="act"><button class="btn pri" id="save">Guardar en su diario</button><span class="note" id="savemsg" style="align-self:center"></span></div>
 </div></aside>
-</div></section>
+</div></div></section>
 
 <section class="band" id="diario" style="border-top:1.5px solid var(--line)"><div class="wrap">
 <h2>Diario de Serena</h2>
@@ -283,6 +303,13 @@ const G=[
 ['Arcadas sin vomitar o panza hinchada',{dolor:6}],
 ['Tiembla sin frío',{miedo:2,dolor:1}],
 ['Da vueltas, no se acomoda',{estres:1,dolor:1}]]},
+{id:'mov',t:'Movimiento',o:[
+['Quieta o echada tranquila',{relajado:2}],
+['Se mueve tranquila',{relajado:1,saludo:1}],
+['Muy activa, en ráfagas o brincando',{juego:2,saludo:1,alerta:1}],
+['Camina de un lado a otro sin parar',{estres:2,dolor:1}],
+['Se aleja o se esconde',{miedo:3}],
+['Se acerca a ti o a la persona',{saludo:2,demanda:1}]]},
 {id:'contexto',t:'¿Qué está pasando?',o:[
 ['Llegaste a casa',{saludo:3}],
 ['Lo dejas solo o te vas',{soledad:3}],
@@ -344,7 +371,7 @@ function render(){
  $('#copy').onclick=async e=>{const t=`Serena dice: «${top.p}» (${top.n}, confianza ${lvl.toLowerCase()}). Qué hacer: ${top.d}`;try{await navigator.clipboard.writeText(t);e.target.textContent='¡Copiada!'}catch(_){e.target.textContent='No se pudo copiar'}};
  $('#reset').onclick=clearForm;
 }
-function clearForm(){document.querySelectorAll('#form input').forEach(c=>c.checked=false);touched=false;document.querySelectorAll('#outs input').forEach(c=>c.checked=false);$('#nota').value='';render();$('#form').scrollIntoView({behavior:'smooth'})}
+function clearForm(){document.querySelectorAll('#form input').forEach(c=>c.checked=false);document.querySelectorAll('#form .sug').forEach(l=>l.classList.remove('sug'));touched=false;document.querySelectorAll('#outs input').forEach(c=>c.checked=false);$('#nota').value='';render();$('#form').scrollIntoView({behavior:'smooth'})}
 $('#form').addEventListener('change',render);render();
 
 /* Almacenamiento: base de datos del artifact, o el navegador como respaldo */
@@ -424,19 +451,19 @@ function analyze(buf){
  return{rms,th,mx,n:merged.length,f0,ton,md,gap,len:x.length/sr};
 }
 function interpret(a){
- if(!a.n)return{k:null,t:'No escuché vocalizaciones claras. Prueba grabar más cerca y con menos ruido de fondo.'};
+ if(!a.n)return{k:null,c:'Ningún sonido',t:'No escuché vocalizaciones claras. Prueba grabar más cerca y con menos ruido de fondo.'};
  const high=a.f0>650,low=a.f0<420,tonal=a.ton>.55,fast=a.gap!==null&&a.gap<.45,slow=a.gap!==null&&a.gap>.9,longv=a.md>.9;
- if(longv&&tonal&&a.f0>350)return{k:'soledad',t:'Vocalización larga y tonal, como un aullido o gemido sostenido: suele aparecer cuando busca a su grupo o pide algo con insistencia.'};
- if(longv&&!tonal&&low)return{k:'amenaza',t:'Sonido grave, largo y áspero, como un gruñido. Revisa el cuerpo: si está rígido es advertencia; si está suelto y meneándose puede ser juego.'};
- if(low&&!tonal&&fast)return{k:'amenaza',t:'Ladridos graves, ásperos y seguidos: el patrón que los estudios asocian con alerta ante un extraño o advertencia.'};
- if(low&&!tonal)return{k:'alerta',t:'Ladridos graves y ásperos: típicos de vigilancia o de algo que lo perturba.'};
- if(high&&tonal&&(slow||a.n<=3))return{k:'soledad',t:'Ladridos agudos, tonales y espaciados: el perfil de los ladridos de aislamiento, cuando se queda solo.'};
- if(high&&!tonal&&fast)return{k:'juego',t:'Ladridos agudos, cortos y en ráfaga: comunes en juego o excitación positiva.'};
- if(high&&!tonal)return{k:'alerta',t:'Ladridos agudos y ásperos: la combinación que más llama la atención humana; suele ser alarma o excitación intensa.'};
- if(a.md<.3)return{k:'demanda',t:'Ladridos cortos de tono medio: frecuentes cuando pide algo (comida, salir, atención).'};
+ if(longv&&tonal&&a.f0>350)return{k:'soledad',c:'Aullido',t:'Vocalización larga y tonal, como un aullido o gemido sostenido: suele aparecer cuando busca a su grupo o pide algo con insistencia.'};
+ if(longv&&!tonal&&low)return{k:'amenaza',c:'Gruñido',t:'Sonido grave, largo y áspero, como un gruñido. Revisa el cuerpo: si está rígido es advertencia; si está suelto y meneándose puede ser juego.'};
+ if(low&&!tonal&&fast)return{k:'amenaza',c:'Ladridos graves y ásperos',t:'Ladridos graves, ásperos y seguidos: el patrón que los estudios asocian con alerta ante un extraño o advertencia.'};
+ if(low&&!tonal)return{k:'alerta',c:'Ladridos graves y ásperos',t:'Ladridos graves y ásperos: típicos de vigilancia o de algo que lo perturba.'};
+ if(high&&tonal&&(slow||a.n<=3))return{k:'soledad',c:'Ladridos agudos, tonales y espaciados',t:'Ladridos agudos, tonales y espaciados: el perfil de los ladridos de aislamiento, cuando se queda solo.'};
+ if(high&&!tonal&&fast)return{k:'juego',c:'Ladridos agudos y repetidos',t:'Ladridos agudos, cortos y en ráfaga: comunes en juego o excitación positiva.'};
+ if(high&&!tonal)return{k:'alerta',c:'Ladridos agudos y repetidos',t:'Ladridos agudos y ásperos: la combinación que más llama la atención humana; suele ser alarma o excitación intensa.'};
+ if(a.md<.3)return{k:'demanda',c:'Un ladrido corto y suelto',t:'Ladridos cortos de tono medio: frecuentes cuando pide algo (comida, salir, atención).'};
  return{k:'alerta',t:'Ladridos de tono medio: probablemente alerta o excitación. Combina con lo que ves para afinar.'};
 }
-function drawEnv(c,a){const W=c.clientWidth,Hh=c.clientHeight,dpr=devicePixelRatio||1;c.width=W*dpr;c.height=Hh*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,W,Hh);const cs=getComputedStyle(document.body);const n=a.rms.length,bw=W/n;g.fillStyle=cs.getPropertyValue('--acc')||'#2457e6';a.rms.forEach((v,i)=>{const h=Math.max(1,v/(a.mx||1)*(Hh-6));g.globalAlpha=v>a.th?1:.3;g.fillRect(i*bw,(Hh-h)/2,Math.max(1,bw-.5),h)});g.globalAlpha=1}
+function drawEnv(c,a){const W=c.clientWidth,Hh=c.clientHeight,dpr=devicePixelRatio||1;c.width=W*dpr;c.height=Hh*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,W,Hh);const s=document.createElement('span');s.style.color='var(--acc)';document.body.appendChild(s);const acc=getComputedStyle(s).color;s.remove();const n=a.rms.length,bw=W/n;g.fillStyle=acc||'#2457e6';a.rms.forEach((v,i)=>{const h=Math.max(1,v/(a.mx||1)*(Hh-6));g.globalAlpha=v>a.th?1:.3;g.fillRect(i*bw,(Hh-h)/2,Math.max(1,bw-.5),h)});g.globalAlpha=1}
 $('#file').addEventListener('change',async e=>{
  const f=e.target.files[0];if(!f)return;const r=$('#ares');r.classList.add('empty');r.innerHTML='<div class="bubble"><small>Escuchando…</small>Analizando la grabación.</div>';
  try{const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();const buf=await ac.decodeAudioData(await f.arrayBuffer());
@@ -452,7 +479,9 @@ $('#file').addEventListener('change',async e=>{
    drawEnv($('#env'),a);try{ac.close()}catch(_){}},30)}
  catch(err){r.innerHTML='<div class="bubble"><small>Ups</small>No pude abrir ese archivo.</div><p class="note">Prueba con un audio .m4a, .mp3 o .wav, o un video .mp4.</p>'}
 });
+window.SerenaCore={S,G,render,analyze,interpret,esc};
 }
 </script>
+<script src="video.js"></script>
 </body>
 </html>

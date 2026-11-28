@@ -209,7 +209,7 @@ function renderDiary(){
 function drawChart(){
  const c=$('#aChart');if(!c||!c.clientWidth)return;const R=DATA.alg.slice(0,60).reverse();
  const W=c.clientWidth,H=c.clientHeight,dpr=devicePixelRatio||1;c.width=W*dpr;c.height=H*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,W,H);
- const cs=getComputedStyle(document.body),acc=cs.getPropertyValue('--acc').trim()||'#2457e6',line=cs.getPropertyValue('--line').trim()||'#ddd',mut=cs.getPropertyValue('--mut').trim()||'#888';
+ const cssCol=(v,fb)=>{const s=document.createElement('span');s.style.color='var('+v+')';document.body.appendChild(s);const c=getComputedStyle(s).color;s.remove();return c||fb}; const acc=cssCol('--acc','#2457e6'),line=cssCol('--line','#ddd'),mut=cssCol('--mut','#888');
  g.font='12px "Nunito Sans",sans-serif';g.fillStyle=mut;g.strokeStyle=line;g.lineWidth=1;
  [0,5,10].forEach(v=>{const y=H-14-(v/10)*(H-24);g.beginPath();g.moveTo(22,y);g.lineTo(W,y);g.stroke();g.fillText(v,4,y+4)});
  if(R.length<2){g.fillText('La gráfica aparece con 2 registros o más.',30,H/2);return}

@@ -20,6 +20,13 @@ Artifact original en claude.ai: https://claude.ai/artifact/LhvXf7No8MraYNrCNTnps
 - **Alergias**: puntuación entre pulgas, atopia, alimento y contacto + diario de comezón por proteína (localStorage `serena-salud`).
 - Respaldo/restauración en JSON (pie de página).
 
+## Video (`video.js`)
+- Panel al inicio de «Conducta y contexto». Muestrea hasta 60 s del video (~4 cuadros/s, máx. 240) en un `<video>` oculto.
+- Detector: COCO-SSD `lite_mobilenet_v2` con TF.js desde jsDelivr (se carga al primer uso; el SW lo guarda para uso sin internet). Si no carga, usa solo diferencia de cuadros.
+- Actividad = 0.2·cambio de píxeles en la caja + 0.8·velocidad en largos de cuerpo/s (÷4). Eventos: ráfaga (>0.5 por 2 s), congelarse (tras >0.35 queda <0.1 por 1 s, salvo si se echó), postura baja (alto/ancho < 0.7× mediana), acercarse/alejarse (cambio de escala en ancho y alto), ida y vuelta (≥3 cambios de dirección, sin ráfagas).
+- Sugiere chips en el formulario (clase `.sug`, etiqueta «video») vía `window.SerenaCore`; el grupo `mov` (Movimiento) se agregó a `G`. `interpret()` devuelve `c` = chip de sonido.
+- Probado solo con videos sintéticos y un detector simulado; calibrar umbrales con videos reales de Serena.
+
 ## Publicación y APK
 - Web (PWA): GitHub Pages, repo `fabperezr-creator/serena` → https://fabperezr-creator.github.io/serena/. Publicar = `git push` a `main`. El service worker (`sw.js`, red primero) hace que la app instalada tome la versión nueva sola. Sube `VERSION` en `sw.js` en cambios grandes.
 - Verificación TWA: repo `fabperezr-creator/fabperezr-creator.github.io` (carpeta local `sitio-raiz/`, ignorada) sirve `/.well-known/assetlinks.json` con la huella SHA-256 de la llave.
