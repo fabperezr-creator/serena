@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#f6b93b"/>
+  <!-- orejas -->
+  <path d="M120 170 C70 200 70 300 110 330 C140 320 160 250 165 200 Z" fill="#1f1611"/>
+  <path d="M392 170 C442 200 442 300 402 330 C372 320 352 250 347 200 Z" fill="#1f1611"/>
+  <!-- cabeza negra -->
+  <ellipse cx="256" cy="250" rx="140" ry="150" fill="#2a1d14"/>
+  <!-- franja blanca -->
+  <path d="M256 120 C236 160 228 210 222 260 L290 260 C284 210 276 160 256 120 Z" fill="#fff7ea"/>
+  <!-- hocico blanco -->
+  <ellipse cx="256" cy="320" rx="92" ry="74" fill="#fff7ea"/>
+  <!-- marcas óxido -->
+  <ellipse cx="200" cy="208" rx="20" ry="12" fill="#c46a2b"/>
+  <ellipse cx="312" cy="208" rx="20" ry="12" fill="#c46a2b"/>
+  <path d="M170 300 C160 330 175 365 205 375 L200 320 Z" fill="#c46a2b"/>
+  <path d="M342 300 C352 330 337 365 307 375 L312 320 Z" fill="#c46a2b"/>
+  <!-- ojos -->
+  <circle cx="204" cy="240" r="15" fill="#120c08"/>
+  <circle cx="308" cy="240" r="15" fill="#120c08"/>
+  <circle cx="209" cy="235" r="5" fill="#fff"/>
+  <circle cx="313" cy="235" r="5" fill="#fff"/>
+  <!-- nariz y boca -->
+  <ellipse cx="256" cy="292" rx="30" ry="20" fill="#120c08"/>
+  <path d="M256 312 L256 336 M256 336 C240 352 222 350 214 340 M256 336 C272 352 290 350 298 340" stroke="#120c08" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <path d="M244 350 C246 372 266 372 268 350 Z" fill="#e8607a"/>
+</svg>

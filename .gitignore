@@ -1,0 +1,9 @@
+# Dependencias y herramientas locales
+tools/node_modules/
+# Proyecto Android y llave de firma: NUNCA subir la llave (.keystore) a GitHub
+android/
+*.keystore
+*.jks
+*.apk
+*.aab
+.claude/settings.local.json

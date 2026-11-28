@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>El traductor de Serena</title>
+<meta name="theme-color" content="#f6b93b">
+<meta name="description" content="Traductor de conducta, alimentación y alergias para Serena, Boyera de Berna.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cálido, claro y honesto; ciencia explicada como a una amiga.
+   IDEA: un intérprete de bolsillo, como una guía de campo veterinaria.
+   PICTURE: el traductor mismo: chips de señales y un gran globo de diálogo con la traducción.
+   COLOUR and TYPE: azafrán (pelota/collar) dominante, cacao de apoyo, azul eléctrico de acento; Fredoka + Nunito Sans.
+   LAYOUT: banda azafrán con título, herramienta de dos pestañas, resultado, diccionario y ciencia. */
+:root{color-scheme:light dark;--bg:light-dark(#fffaf0,#1b130d);--ink:light-dark(#2a1d14,#f6ecdf);--sun:#f6b93b;--sunInk:#2a1d14;--card:light-dark(#ffffff,#261b13);--line:light-dark(#ecdcc2,#3d2d20);--mut:light-dark(#6d5a4a,#c2ae99);--acc:light-dark(#2457e6,#7fa2ff);--chip:light-dark(#fff3dc,#33251a);--warn:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--sun);color:var(--sunInk);padding-bottom:clamp(24px,3vw,40px)}
+h1,h2,h3{font-family:Fredoka,"Nunito Sans",sans-serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,6vw,52px)}
+h2{font-size:clamp(26px,4vw,34px);margin-bottom:14px}
+h3{font-size:19px;margin-bottom:6px}
+header p{max-width:62ch;margin:10px 0 0;font-size:17px}
+.tabs{display:flex;gap:8px;margin-top:22px;flex-wrap:wrap}
+.tab{font:600 16px "Nunito Sans",sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--sunInk);background:transparent;color:var(--sunInk);cursor:pointer}
+.tab[aria-selected=true]{background:var(--sunInk);color:var(--sun)}
+button:focus-visible,input:focus-visible,label.chip:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(18px,3vw,36px);align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.grp{margin-bottom:18px}
+.grp h3{font-size:17px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+label.chip{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:14px;background:var(--chip);border:1.5px solid var(--line);cursor:pointer;font-size:15px;line-height:1.25}
+label.chip input{position:absolute;opacity:0;width:1px;height:1px}
+label.chip:has(input:checked){background:var(--acc);border-color:var(--acc);color:#fff}
+.res{position:sticky;top:16px;background:var(--card);border:1.5px solid var(--line);border-radius:22px;padding:20px}
+@media(max-width:900px){.res{position:static}}
+.bubble{position:relative;background:var(--sun);color:var(--sunInk);border-radius:22px;padding:20px 22px;font:600 clamp(22px,3.4vw,30px)/1.2 Fredoka,sans-serif;margin-bottom:22px}
+.bubble::after{content:"";position:absolute;left:34px;bottom:-16px;border:16px solid transparent;border-top-color:var(--sun);border-bottom:0}
+.bubble small{display:block;font:600 13px "Nunito Sans",sans-serif;margin-bottom:6px;opacity:.8}
+.empty .bubble{background:var(--chip);color:var(--mut)}.empty .bubble::after{border-top-color:var(--chip)}
+.meta{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 14px;font-size:14px;color:var(--mut)}
+.pill{padding:4px 10px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.bars{display:grid;gap:7px;margin:12px 0 16px}
+.bar{display:grid;grid-template-columns:9.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px}
+.bar i{display:block;height:10px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar b{display:block;height:100%;border-radius:6px;background:var(--acc);transition:width .4s}
+.bar span:last-child{text-align:right;color:var(--mut)}
+.warn{border-left:4px solid var(--warn);padding:8px 12px;background:var(--chip);border-radius:8px;margin:10px 0;font-size:15px}
+.act{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.btn{font:700 15px "Nunito Sans",sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.drop{display:block;border:2px dashed var(--line);border-radius:18px;padding:22px;text-align:center;background:var(--card);cursor:pointer}
+.drop input{display:block;margin:12px auto 0;font-size:16px;max-width:100%}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:16px 0}
+.kpi{background:var(--chip);border-radius:14px;padding:12px}
+.kpi b{display:block;font:600 24px Fredoka,sans-serif;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--mut)}
+.fig{position:relative;min-height:120px;margin-top:10px}.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.dict{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:16px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px}
+.card p{margin:4px 0 0;font-size:15px;color:var(--mut)}
+.card .tag{font-size:13px;font-weight:800;color:var(--acc)}
+.search{width:100%;max-width:420px;font-size:16px;min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.sci{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.sci a{color:var(--acc);font-weight:700}
+.note{font-size:14px;color:var(--mut);max-width:75ch}
+.hidden{display:none}
+.field{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+.field input,.field select{font:16px "Nunito Sans",sans-serif;min-height:44px;padding:0 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.ok{border-left:4px solid var(--acc);padding:8px 12px;background:var(--chip);border-radius:8px;margin:10px 0;font-size:15px}
+.res ul{margin:6px 0 0;padding-left:20px}.res li{margin-bottom:4px}
+.sub{border-top:1.5px solid var(--line);margin-top:18px;padding-top:16px}
+footer{border-top:1.5px solid var(--line)}
+@media(prefers-reduced-motion:reduce){.bar b{transition:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>El traductor de Serena</h1>
+<p>Boyera de Berna. Marca lo que ves y escuchas, o sube una grabación de su ladrido. El traductor parte de lo que dice la investigación en etología canina, y cada vez que registras qué quería Serena de verdad, aprende cómo se expresa ella.</p>
+<div class="tabs" role="tablist">
+<button class="tab" role="tab" id="t-con" aria-selected="true">Conducta y contexto</button>
+<button class="tab" role="tab" id="t-aud" aria-selected="false">Analizar un sonido</button>
+<button class="tab" role="tab" id="t-ali" aria-selected="false">Alimentación</button>
+<button class="tab" role="tab" id="t-alg" aria-selected="false">Alergias</button>
+</div>
+</div></header>
+
+<main>
+<section class="band" id="p-con"><div class="wrap grid">
+<div id="form"></div>
+<aside class="res" id="resbox"><div class="empty" id="res" aria-live="polite"></div>
+<div id="log" class="hidden" style="border-top:1.5px solid var(--line);margin-top:18px;padding-top:16px">
+<h3>¿Qué resultó ser?</h3>
+<p class="note" style="margin:0 0 10px">Cuando sepas qué quería Serena, márcalo y guárdalo. Así el traductor aprende sus señales.</p>
+<div class="chips" id="outs"></div>
+<input class="search" id="nota" type="text" maxlength="200" placeholder="Nota opcional: «quería salir al jardín»" aria-label="Nota" style="margin-top:10px;max-width:none">
+<div class="act"><button class="btn pri" id="save">Guardar en su diario</button><span class="note" id="savemsg" style="align-self:center"></span></div>
+</div></aside>
+</div></section>
+
+<section class="band" id="diario" style="border-top:1.5px solid var(--line)"><div class="wrap">
+<h2>Diario de Serena</h2>
+<p class="note" id="dbnote">Cargando su diario…</p>
+<div class="kpis" id="stats"></div>
+<div class="grid">
+<div><h3>Así se expresa Serena</h3><p class="note" style="margin-top:0">Señales con al menos dos registros y lo que suelen significar en ella.</p><div class="bars" id="learn"></div></div>
+<div><h3>Registros recientes</h3><div id="list"></div></div>
+</div>
+<h3 style="margin-top:26px">Lo que conviene saber de su raza</h3>
+<div class="sci">
+<div class="card"><h3>La «recargada» berner</h3><p>Los Boyeros de Berna suelen recargarse con todo su peso en las piernas de su gente. En ellos casi siempre es búsqueda de contacto y cariño, por eso el traductor le da más peso a esa lectura.</p></div>
+<div class="card"><h3>Cola baja no siempre es miedo</h3><p>En reposo cargan la cola baja y suelta de forma natural. El miedo se nota cuando además está metida entre las patas y el cuerpo se encoge.</p></div>
+<div class="card"><h3>Platicadores</h3><p>Muchos berners «platican» con gruñiditos suaves o quejidos cuando te saludan o piden algo. Si el cuerpo está suelto, no es una amenaza.</p></div>
+<div class="card"><h3>Calor</h3><p>Su manto grueso los hace sensibles al calor. Si jadea mucho, busca sombra o se echa sobre superficies frías en un día caluroso, enfríala y vigílala.</p></div>
+<div class="card"><h3>Articulaciones</h3><p>La displasia de cadera y codo es frecuente en la raza. Si le cuesta levantarse, subir escaleras o se lame las patas, coméntalo con su veterinario.</p></div>
+<div class="card"><h3>Torsión gástrica: urgencia</h3><p>Como raza grande de pecho profundo, tiene riesgo de torsión gástrica. Si tiene arcadas sin vomitar, la panza se ve hinchada o está muy inquieta, llévala al veterinario de inmediato.</p></div>
+</div>
+</div></section>
+
+<section class="band hidden" id="p-aud"><div class="wrap grid">
+<div>
+<h2>Escucha acústica</h2>
+<p>Graba a tu perro con la app de notas de voz o la cámara y sube el archivo. Se mide en tu propio teléfono (nada se envía a internet): tono, ritmo entre ladridos y qué tan «limpio» o «áspero» suena. Son las tres variables que los estudios del Family Dog Project (Universidad Eötvös Loránd, Budapest) relacionan con el contexto del ladrido.</p>
+<label class="drop">Elige un audio o video (de 2 a 30 segundos)
+<input type="file" id="file" accept="audio/*,video/*"></label>
+<p class="note">Consejo: graba cerca, sin música ni voces encima. Funciona mejor con ladridos; gruñidos y gemidos se leen con menos certeza.</p>
+</div>
+<aside class="res empty" id="ares" aria-live="polite">
+<div class="bubble"><small>Tu perro dice…</small>Sube una grabación para escucharla.</div>
+</aside>
+</div></section>
+
+<section class="band hidden" id="p-ali"><div class="wrap grid">
+<div>
+<h2>Conducta alimentaria</h2>
+<p class="note" style="margin-top:-6px">Marca lo que notas a la hora de comer o entre comidas. El análisis toma en cuenta los riesgos propios de los Boyeros de Berna: torsión gástrica, sobrepeso y articulaciones.</p>
+<div id="aliForm"></div>
+<h3 style="margin-top:8px">Calculadora de ración</h3>
+<p class="note" style="margin-top:0">Estimación con la fórmula de energía en reposo (70 × peso<sup>0.75</sup>) y factores de vida de la guía de nutrición de la WSAVA. Es un punto de partida: ajusta según su silueta y lo que diga su veterinario.</p>
+<div class="fields">
+<label class="field">Peso actual (kg)<input id="peso" type="number" min="1" max="90" step="0.1" inputmode="decimal" placeholder="42"></label>
+<label class="field">Etapa<select id="etapa">
+<option value="c1">Cachorra (2–4 meses)</option><option value="c2">Cachorra (4–12 meses)</option><option value="c3">Joven (12–24 meses)</option>
+<option value="a" selected>Adulta</option><option value="s">Senior (7 años o más)</option></select></label>
+<label class="field">Esterilizada<select id="ester"><option value="1" selected>Sí</option><option value="0">No</option></select></label>
+<label class="field">Actividad<select id="activ"><option value="b">Baja (paseos cortos)</option><option value="m" selected>Moderada (1 h diaria)</option><option value="a">Alta (trabajo, tiro, senderismo)</option></select></label>
+<label class="field">Silueta<select id="bcs">
+<option value="2">Muy delgada (costillas y cadera se ven)</option><option value="4">Ideal (costillas se sienten fácil, cintura visible)</option><option value="6">Con sobrepeso (cuesta sentir costillas)</option><option value="8">Obesa (sin cintura, panza colgante)</option></select></label>
+<label class="field">Calorías del alimento (kcal/kg)<input id="kcal" type="number" min="1000" max="6000" step="10" inputmode="numeric" placeholder="3600"></label>
+</div>
+</div>
+<aside class="res" id="aliRes" aria-live="polite"></aside>
+</div></section>
+
+<section class="band hidden" id="p-alg"><div class="wrap grid">
+<div>
+<h2>Alergias</h2>
+<p class="note" style="margin-top:-6px">La comezón es la señal principal de alergia en perros. Dónde se rasca, desde cuándo y si cambia con la temporada ayudan a distinguir entre alergia a pulgas, al ambiente (atopia) o a algún alimento.</p>
+<div id="algForm"></div>
+<div class="sub">
+<h3>Diario de comezón y comida</h3>
+<p class="note" style="margin-top:0">Anota cada pocos días qué come y cuánta comezón tiene. Con varios registros, la app compara la comezón promedio con cada proteína.</p>
+<div class="fields">
+<label class="field">Fecha<input id="aDate" type="date"></label>
+<label class="field">Proteína principal<select id="aProt"></select></label>
+<label class="field">Comezón (0 = nada, 10 = no para)<input id="aItch" type="range" min="0" max="10" value="3"></label>
+<label class="field">Heces<select id="aPoop"><option value="ok">Normales</option><option value="blanda">Blandas</option><option value="diarrea">Diarrea</option></select></label>
+</div>
+<input class="search" id="aNota" type="text" maxlength="200" placeholder="Nota: premios, baño, paseo en pasto, cambio de croqueta…" aria-label="Nota" style="max-width:none">
+<div class="act"><button class="btn pri" id="aSave">Guardar registro</button><span class="note" id="aMsg" style="align-self:center"></span></div>
+<div class="kpis" id="aStats"></div>
+<div class="bars" id="aProtBars"></div>
+<div class="fig" style="min-height:140px"><canvas id="aChart" aria-label="Comezón en el tiempo"></canvas></div>
+<div id="aList" style="margin-top:14px"></div>
+</div>
+</div>
+<aside class="res" id="algRes" aria-live="polite"></aside>
+</div></section>
+
+<section class="band" style="background:var(--chip)"><div class="wrap">
+<h2>Diccionario de señales</h2>
+<p class="note">Cada señal por sí sola dice poco; su significado cambia con el resto del cuerpo y la situación. Aquí está lo que suele indicar con más frecuencia.</p>
+<input class="search" id="q" type="search" placeholder="Busca: cola, bostezo, gruñido…" aria-label="Buscar señal">
+<div class="dict" id="dict"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>En qué se basa</h2>
+<div class="sci" id="sci"></div>
+<div class="warn" style="margin-top:18px">Ningún traductor puede convertir ladridos en frases exactas: los perros no tienen palabras, expresan emociones e intenciones. Esta plataforma da la interpretación más probable según la evidencia. Ante señales de dolor, agresión o cambios bruscos de conducta, consulta a un veterinario o a un etólogo clínico.</div>
+</div></section>
+</main>
+<footer class="band"><div class="wrap note">El traductor de Serena · interpretación basada en estudios publicados de comportamiento, nutrición y dermatología canina. No sustituye la evaluación profesional.
+<div class="act"><button class="btn" id="bkExp">Respaldar mis datos</button><label class="btn" style="display:inline-flex;align-items:center">Restaurar respaldo<input id="bkImp" type="file" accept="application/json" style="display:none"></label><span id="bkMsg" style="align-self:center"></span></div>
+<p id="ver" style="margin-top:10px"></p></div></footer>
+<script src="salud.js"></script>
+<script>
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>{r.addEventListener('updatefound',()=>{const w=r.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='activated'&&navigator.serviceWorker.controller)document.getElementById('ver').textContent='Se instaló una versión nueva. Cierra y vuelve a abrir la app para verla.'})})}).catch(()=>{}));
+</script>
+
+<script>
+{
+const S={
+juego:{n:'Juego',p:'¡Ven, juguemos! Esto es divertido.',m:'Está invitando a jugar o disfrutando del juego. Los gruñidos y ladridos aquí son parte de la diversión.',d:'Sigue el juego con pausas cortas para que no se sobreexcite.'},
+saludo:{n:'Alegría / saludo',p:'¡Llegaste! Qué feliz estoy de verte.',m:'Emoción positiva y búsqueda de contacto social.',d:'Salúdalo con calma; si salta, espera a que tenga las cuatro patas en el piso para darle atención.'},
+relajado:{n:'Calma',p:'Estoy a gusto, todo está bien.',m:'Cuerpo suelto, sin tensión: se siente seguro.',d:'Nada que hacer: disfrútalo.'},
+alerta:{n:'Alerta',p:'¿Qué fue eso? Algo está pasando allá afuera.',m:'Detectó algo nuevo y está evaluando si es importante.',d:'Revisa con calma qué lo inquieta y dile que está bien; no premies los ladridos con gritos.'},
+amenaza:{n:'Defensa / amenaza',p:'Aléjate. No me gusta esto y te lo advierto.',m:'Está pidiendo distancia. Si se ignoran sus avisos, puede morder.',d:'No lo castigues ni lo acerques; dale espacio y retira lo que lo provoca. Un gruñido es un aviso valioso.',w:1},
+miedo:{n:'Miedo',p:'Tengo miedo. Quiero irme de aquí.',m:'Se siente amenazado y busca escapar o hacerse pequeño.',d:'Aléjalo de lo que lo asusta, no lo obligues a enfrentarlo y ofrécele un lugar seguro.'},
+estres:{n:'Incomodidad',p:'Esto me pone nervioso, tranquilízate por favor.',m:'Señales de calma o apaciguamiento: intenta bajar la tensión de la situación.',d:'Baja el ritmo, habla suave, deja de tocarlo o acercarte y obsérvalo.'},
+demanda:{n:'Petición / frustración',p:'Quiero algo y lo quiero ya: comida, paseo, tu atención.',m:'Pide un recurso o actividad; si no llega, se frustra.',d:'Atiende la necesidad cuando esté en calma, para no enseñarle que ladrar funciona.'},
+dolor:{n:'Dolor / malestar',p:'Me duele algo. No me siento bien.',m:'Posible dolor físico o malestar.',d:'Revisa la zona con cuidado y consulta al veterinario, sobre todo si se repite.',w:1},
+soledad:{n:'Soledad',p:'No me dejes solo. ¿Dónde estás?',m:'Busca contacto con su grupo; puede ser ansiedad por separación.',d:'Practica ausencias cortas, deja enriquecimiento y consulta a un especialista si es diario.'}
+};
+const K=Object.keys(S);
+const G=[
+{id:'sonido',t:'¿Qué sonido hace?',o:[
+['Ladridos agudos y repetidos',{juego:2,saludo:2,demanda:1,soledad:1}],
+['Ladridos graves y ásperos',{alerta:2,amenaza:2}],
+['Un ladrido corto y suelto',{alerta:2,demanda:1}],
+['Ladridos agudos, tonales y espaciados',{soledad:3,demanda:1}],
+['Gruñido',{amenaza:2,juego:1}],
+['Gemido o lloriqueo',{demanda:2,estres:1,soledad:1,dolor:1}],
+['Aullido',{soledad:2,alerta:1}],
+['Grito o quejido agudo repentino',{dolor:3,miedo:1}],
+['Resoplido o estornudo',{juego:2}],
+['Jadeo fuerte sin calor ni ejercicio',{estres:2,dolor:1}],
+['Gruñiditos o «plática» suave al hablarle',{saludo:2,demanda:2}],
+['Ningún sonido',{relajado:1}]]},
+{id:'cola',t:'Cola',o:[
+['Alta y rígida',{alerta:2,amenaza:2}],
+['A media altura, relajada',{relajado:2}],
+['Baja y suelta (normal en berner en reposo)',{relajado:2}],
+['Metida entre las patas',{miedo:3,estres:1}],
+['Meneo amplio con todo el cuerpo',{saludo:3,juego:2}],
+['Meneo corto y rápido en alto',{alerta:1,amenaza:2}],
+['Meneo bajo y lento',{estres:2}],
+['Menea más hacia su derecha',{saludo:1,relajado:1}],
+['Menea más hacia su izquierda',{estres:1,miedo:1}]]},
+{id:'orejas',t:'Orejas',o:[
+['Relajadas, en su posición natural',{relajado:2}],
+['Erguidas y hacia adelante',{alerta:2,amenaza:1}],
+['Hacia atrás, pegadas a la cabeza',{miedo:2,estres:1}],
+['Hacia atrás pero sueltas, con cuerpo meneándose',{saludo:2}]]},
+{id:'ojos',t:'Ojos y mirada',o:[
+['Suaves o entrecerrados',{relajado:2,saludo:1}],
+['Mirada fija y dura',{amenaza:3}],
+['Ojo de ballena: se ve lo blanco',{miedo:2,amenaza:1,estres:1}],
+['Evita mirarte, voltea la cabeza',{estres:2}],
+['Te mira y luego mira un objeto',{demanda:3}]]},
+{id:'boca',t:'Boca',o:[
+['Abierta y relajada',{relajado:2,juego:1}],
+['Cerrada y tensa',{alerta:1,estres:1}],
+['Labios retraídos mostrando dientes',{amenaza:3}],
+['Se lame labios o nariz',{estres:2}],
+['Bosteza sin estar cansado',{estres:2}],
+['«Sonrisa» con el cuerpo suelto',{saludo:2}]]},
+{id:'cuerpo',t:'Cuerpo',o:[
+['Suelto y ondulante',{saludo:2,juego:1,relajado:1}],
+['Reverencia: pecho abajo, cadera arriba',{juego:4}],
+['Rígido o congelado',{amenaza:2,miedo:1}],
+['Agachado, se hace pequeño',{miedo:3}],
+['Pelo erizado en el lomo',{alerta:2,amenaza:1,miedo:1}],
+['Panza arriba, relajado',{relajado:2}],
+['Panza arriba, tenso o rígido',{miedo:2,estres:1}],
+['Levanta una pata',{estres:1,demanda:1}],
+['Se sacude como si estuviera mojado',{estres:2}],
+['Olfatea el suelo de repente',{estres:1}],
+['Se recarga en ti con todo su peso',{saludo:2,relajado:2}],
+['Cojea o se lame una zona',{dolor:3}],
+['Le cuesta levantarse o subir escaleras',{dolor:3}],
+['Arcadas sin vomitar o panza hinchada',{dolor:6}],
+['Tiembla sin frío',{miedo:2,dolor:1}],
+['Da vueltas, no se acomoda',{estres:1,dolor:1}]]},
+{id:'contexto',t:'¿Qué está pasando?',o:[
+['Llegaste a casa',{saludo:3}],
+['Lo dejas solo o te vas',{soledad:3}],
+['Timbre o un desconocido',{alerta:3,miedo:1}],
+['Otro perro cerca',{alerta:1,juego:1,amenaza:1}],
+['Estamos jugando',{juego:3}],
+['Tiene comida o juguete cerca',{amenaza:2,demanda:1}],
+['Lo tocas, cargas o cepillas',{estres:2,dolor:1}],
+['Veterinario, cohetes o ruido fuerte',{miedo:3}],
+['Hora de comer o pasear',{demanda:3}],
+['Descansando en casa',{relajado:3}],
+['Hace calor o estuvo al sol',{estres:1,dolor:1}]]}];
+
+const $=s=>document.querySelector(s);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+$('#form').innerHTML='<h2>¿Qué ves y escuchas?</h2><p class="note" style="margin-top:-6px">Marca todas las que apliquen. Entre más señales combines, más confiable la lectura.</p>'+G.map(g=>`<div class="grp"><h3>${g.t}</h3><div class="chips">${g.o.map((o,i)=>`<label class="chip"><input type="checkbox" data-g="${g.id}" data-i="${i}">${esc(o[0])}</label>`).join('')}</div></div>`).join('');
+
+/* Aprendizaje de Serena */
+let REG=[],cur=null,touched=false;
+const lab=s=>{const [g,t]=s.split('|');const gg=G.find(x=>x.id===g);return (gg?gg.t.replace(/[¿?]/g,'')+': ':'')+t};
+function learned(){const n={};REG.forEach(r=>{if(!S[r.res])return;(r.sel||[]).forEach(s=>{n[s]=n[s]||{_:0};n[s][r.res]=(n[s][r.res]||0)+1;n[s]._++})});return n}
+$('#outs').innerHTML=K.map(k=>`<label class="chip"><input type="radio" name="out" value="${k}">${esc(S[k].n)}</label>`).join('');
+$('#outs').addEventListener('change',()=>{touched=true});
+
+function render(){
+ const sel=[...document.querySelectorAll('#form input:checked')];
+ const keys=sel.map(c=>{const g=G.find(x=>x.id===c.dataset.g);return g.id+'|'+g.o[+c.dataset.i][0]});
+ const sc=Object.fromEntries(K.map(k=>[k,0]));
+ const groups=new Set();
+ sel.forEach(c=>{const g=G.find(x=>x.id===c.dataset.g);groups.add(g.id);const w=g.o[+c.dataset.i][1];for(const k in w)sc[k]+=w[k]*(g.id==='contexto'?1.2:1)});
+ const L=learned();let used=0;
+ keys.forEach(s=>{const l=L[s];if(!l)return;used++;const N=l._;for(const k of K)sc[k]+=6*(N/(N+2))*((l[k]||0)/N)});
+ const r=$('#res');
+ if(!sel.length){cur=null;$('#log').classList.add('hidden');r.classList.add('empty');r.innerHTML='<div class="bubble"><small>Serena dice…</small>Marca al menos una señal para traducir.</div><p class="note">Empieza por el sonido y la cola, y agrega lo que está pasando alrededor.</p>';return}
+ r.classList.remove('empty');$('#log').classList.remove('hidden');
+ const tot=K.reduce((a,k)=>a+sc[k],0)||1;
+ const ord=K.slice().sort((a,b)=>sc[b]-sc[a]);
+ const top=S[ord[0]],sec=sc[ord[1]]>=sc[ord[0]]*.65&&sc[ord[1]]>0?S[ord[1]]:null;
+ const margin=(sc[ord[0]]-sc[ord[1]])/tot;
+ const conf=Math.min(95,Math.round(30+groups.size*8+margin*60+used*4));
+ const lvl=conf>=70?'Alta':conf>=50?'Media':'Baja';
+ cur={sel:keys,pred:ord[0]};
+ if(!touched){const o=document.querySelector(`#outs input[value="${ord[0]}"]`);if(o)o.checked=true}
+ const warns=[];
+ if(keys.some(s=>s.includes('Arcadas')))warns.push('URGENTE: arcadas sin vomitar o panza hinchada pueden ser torsión gástrica, una emergencia frecuente en razas grandes como la suya. Llévala al veterinario ahora mismo.');
+ if(keys.some(s=>s.includes('Jadeo'))&&keys.some(s=>s.includes('calor')))warns.push('Con su manto grueso, jadeo fuerte con calor puede ser golpe de calor: llévala a la sombra, dale agua fresca y moja su panza y patas. Si no mejora, al veterinario.');
+ if(top.w||(sec&&sec.w))warns.push((top.w?top:sec).d);
+ if(sc.juego>0&&sc.amenaza>0&&Math.abs(sc.juego-sc.amenaza)<3)warns.push('Juego y amenaza se parecen: en estudios con grabaciones, las personas no lograron distinguir un gruñido de juego de uno de advertencia solo por el sonido. Fíjate en si el cuerpo está suelto (juego) o rígido (amenaza).');
+ if(!groups.has('contexto'))warns.push('Agrega qué está pasando: el contexto es lo que más cambia el significado.');
+ r.innerHTML=`<div class="bubble"><small>Serena probablemente dice…</small>«${esc(top.p)}»${sec?`<br><span style="font-size:.7em">…y también: «${esc(sec.p)}»</span>`:''}</div>
+ <div class="meta"><span class="pill">Emoción principal: ${esc(top.n)}</span><span class="pill">Confianza: ${lvl} (${conf}%)</span>${used?`<span class="pill">Ajustado con ${used} ${used>1?'señales aprendidas':'señal aprendida'} de Serena</span>`:''}</div>
+ <p style="margin:0 0 6px"><b>Qué significa.</b> ${esc(top.m)}</p>
+ <p style="margin:0"><b>Qué hacer.</b> ${esc(top.d)}</p>
+ ${warns.map(w=>`<div class="warn">${esc(w)}</div>`).join('')}
+ <h3 style="margin-top:16px">Lectura emocional</h3>
+ <div class="bars">${ord.filter(k=>sc[k]>0).map(k=>`<div class="bar"><span>${esc(S[k].n)}</span><i><b style="width:${Math.round(sc[k]/sc[ord[0]]*100)}%"></b></i><span>${Math.round(sc[k]/tot*100)}%</span></div>`).join('')}</div>
+ <div class="act"><button class="btn" id="copy">Copiar traducción</button><button class="btn" id="reset">Empezar de nuevo</button></div>`;
+ $('#copy').onclick=async e=>{const t=`Serena dice: «${top.p}» (${top.n}, confianza ${lvl.toLowerCase()}). Qué hacer: ${top.d}`;try{await navigator.clipboard.writeText(t);e.target.textContent='¡Copiada!'}catch(_){e.target.textContent='No se pudo copiar'}};
+ $('#reset').onclick=clearForm;
+}
+function clearForm(){document.querySelectorAll('#form input').forEach(c=>c.checked=false);touched=false;document.querySelectorAll('#outs input').forEach(c=>c.checked=false);$('#nota').value='';render();$('#form').scrollIntoView({behavior:'smooth'})}
+$('#form').addEventListener('change',render);render();
+
+/* Almacenamiento: base de datos del artifact, o el navegador como respaldo */
+let DB=null,col=null;const LS='serena-diario';
+function lsLoad(){try{return JSON.parse(localStorage.getItem(LS)||'[]')}catch(_){return[]}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify(REG))}catch(_){}}
+function useLocal(msg){DB=null;REG=lsLoad();$('#dbnote').textContent=msg;renderDiary();render()}
+(async()=>{
+ let db=null;try{db=window.claude&&claude.use?await claude.use('db'):null}catch(_){db=null}
+ if(!db)return useLocal('El diario se guarda en este navegador. Ábrelo desde tu cuenta de Claude para que se guarde en la nube.');
+ DB=db;col=db.collection('serena');
+ const tm=setTimeout(()=>{$('#dbnote').textContent='No pude conectar con su diario todavía; lo que veas puede no estar actualizado.'},10000);
+ col.orderBy('t','desc').limit(1000).onSnapshot(s=>{if(!s.metadata.fromCache)clearTimeout(tm);REG=s.docs.map(d=>Object.assign({id:d.id},d.data()));$('#dbnote').textContent='Su diario se guarda en tu cuenta y está disponible en todos tus dispositivos.';renderDiary();render()},
+ e=>{clearTimeout(tm);useLocal('No pude abrir el diario en la nube; por ahora se guarda en este navegador.')});
+})();
+
+$('#save').onclick=async()=>{
+ if(!cur)return;const o=document.querySelector('#outs input:checked');const m=$('#savemsg');
+ if(!o){m.textContent='Elige qué resultó ser.';return}
+ const rec={t:Date.now(),sel:cur.sel,pred:cur.pred,res:o.value,nota:$('#nota').value.trim().slice(0,200)};
+ $('#save').disabled=true;m.textContent='Guardando…';
+ try{if(DB)await col.add(rec);else{rec.id='l'+rec.t;REG.unshift(rec);lsSave();renderDiary()}
+  m.textContent='Guardado. Serena te lo agradece.';clearForm()}
+ catch(e){m.textContent=e&&e.code==='quota_exceeded'?'El diario está lleno; borra registros viejos.':'No se pudo guardar. Intenta de nuevo.'}
+ $('#save').disabled=false;
+};
+
+function renderDiary(){
+ const n=REG.length,ok=REG.filter(r=>r.pred===r.res).length;
+ const cnt={};REG.forEach(r=>{cnt[r.res]=(cnt[r.res]||0)+1});const fav=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
+ $('#stats').innerHTML=`<div class="kpi"><b>${n}</b><span>Registros</span></div><div class="kpi"><b>${n?Math.round(ok/n*100)+'%':'—'}</b><span>Acertó el traductor</span></div><div class="kpi"><b>${fav&&S[fav]?esc(S[fav].n):'—'}</b><span>Lo que más expresa</span></div>`;
+ const L=learned();const pats=Object.keys(L).filter(s=>L[s]._>=2).map(s=>{const l=L[s];const k=K.slice().sort((a,b)=>(l[b]||0)-(l[a]||0))[0];return{s,k,p:(l[k]||0)/l._,N:l._}}).sort((a,b)=>b.N-a.N).slice(0,12);
+ $('#learn').innerHTML=pats.length?pats.map(x=>`<div class="card" style="padding:10px 14px"><b>${esc(lab(x.s))}</b><p>En Serena suele ser <b>${esc(S[x.k].n.toLowerCase())}</b> (${Math.round(x.p*100)}% de ${x.N} veces)</p></div>`).join(''):'<p class="note">Aún no hay patrones. Después de unos cuantos registros aparecerán aquí.</p>';
+ $('#list').innerHTML=n?REG.slice(0,20).map(r=>`<div class="card" style="margin-bottom:10px"><span class="tag">${esc(new Date(r.t).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'}))}</span><h3>${esc(S[r.res]?S[r.res].n:'—')}${r.pred!==r.res&&S[r.pred]?` <span class="note" style="font-size:13px">(el traductor dijo ${esc(S[r.pred].n.toLowerCase())})</span>`:''}</h3><p>${esc((r.sel||[]).map(s=>s.split('|')[1]).join(' · '))}</p>${r.nota?`<p><i>${esc(r.nota)}</i></p>`:''}<button class="btn" data-del="${esc(r.id)}" style="margin-top:8px;min-height:36px;font-size:14px">Borrar</button></div>`).join(''):'<p class="note">Todavía no hay registros. Traduce una conducta y guarda qué resultó ser.</p>';
+}
+$('#list').addEventListener('click',async e=>{const id=e.target.dataset&&e.target.dataset.del;if(!id)return;e.target.disabled=true;
+ try{if(DB)await col.doc(id).delete();else{REG=REG.filter(r=>r.id!==id);lsSave();renderDiary();render()}}catch(_){e.target.disabled=false;e.target.textContent='No se pudo borrar'}});
+
+
+/* Pestañas */
+const tabs={'t-con':['#p-con','#diario'],'t-aud':['#p-aud'],'t-ali':['#p-ali'],'t-alg':['#p-alg']};
+for(const id in tabs)$('#'+id).onclick=()=>{for(const j in tabs){$('#'+j).setAttribute('aria-selected',j===id);tabs[j].forEach(s=>$(s).classList.toggle('hidden',j!==id))};window.dispatchEvent(new Event('serena-tab'))};
+
+/* Diccionario */
+const all=G.flatMap(g=>g.o.map(o=>{const w=o[1],ks=Object.keys(w).sort((a,b)=>w[b]-w[a]);return{g:g.t,s:o[0],k:ks}}));
+function dict(){const q=$('#q').value.trim().toLowerCase();const it=all.filter(x=>!q||(x.s+' '+x.g+' '+x.k.map(k=>S[k].n).join(' ')).toLowerCase().includes(q));
+ $('#dict').innerHTML=it.length?it.map(x=>`<div class="card"><span class="tag">${esc(x.g)}</span><h3>${esc(x.s)}</h3><p>Suele indicar: <b>${x.k.slice(0,2).map(k=>esc(S[k].n.toLowerCase())).join(' o ')}</b>. ${esc(S[x.k[0]].m)}</p></div>`).join(''):'<p class="note">No hay señales con esa palabra.</p>'}
+$('#q').addEventListener('input',dict);dict();
+
+/* Ciencia */
+const SCI=[
+['Ladridos con contexto','Pongrácz, Molnár y Miklósi (Family Dog Project, Universidad Eötvös Loránd) mostraron que el ladrido varía en tono, tonalidad y ritmo según la situación, y que las personas reconocen la emoción solo al escucharlo.','https://molcsa.web.elte.hu/irattar/Pongracz_2009_VetJ.pdf'],
+['Reglas de Morton','Los ladridos graves y con intervalos cortos se perciben como agresivos; los agudos y tonales, como miedo o soledad. Las vocalizaciones más cortas se califican más positivas.','https://pmc.ncbi.nlm.nih.gov/articles/PMC3917336'],
+['Perturbación vs. aislamiento','Yin y McCowan: los ladridos de perturbación son graves, ásperos y monótonos; los de aislamiento, más agudos, tonales y modulados.','https://www.scientificamerican.com/blog/dog-spies/what-do-you-hear-in-these-dog-sounds/'],
+['Gruñidos','Faragó et al. (2017): un gruñido aislado no basta para distinguir juego de amenaza; hace falta la secuencia y el contexto.','https://doaj.org/article/e448cb31801b4a3f8f9894db23f3b58c'],
+['Aprendizaje automático','Molnár et al. (2008) clasificaron ladridos por contexto e individuo con algoritmos; la Universidad de Michigan (2024) adaptó modelos de voz humana y llegó a cerca de 70% de acierto en distintas tareas.','https://cse.engin.umich.edu/stories/using-ai-to-decode-dog-vocalizations'],
+['Dirección de la cola','Siniscalchi, Quaranta y Vallortigara: meneo más a la derecha ante el dueño; más a la izquierda ante un perro amenazante. Estudios de 2024 encontraron mucha variación entre perros, por eso pesa poco aquí.','https://pubmed.ncbi.nlm.nih.gov/24184108/'],
+['Señales de calma','Rugaas describió unas 30 señales (bostezo, lamerse, voltear la cabeza); Mariti et al. (Universidad de Pisa, 2017) estudiaron su función comunicativa entre perros.','https://mun.ca/serg/CalmingsignalsArticle1.pdf'],
+['Lenguaje corporal clínico','Texas A&M y el AKC: el ojo de ballena, los labios tensos y lamerse indican miedo o incomodidad; mover la cola solo significa activación emocional, no felicidad.','https://vetmed.tamu.edu/news/pet-talk/understanding-canine-body-language/']];
+$('#sci').innerHTML=SCI.map(s=>`<div class="card"><h3>${esc(s[0])}</h3><p>${esc(s[1])}</p><p><a href="${s[2]}" target="_blank" rel="noopener">Ver fuente</a></p></div>`).join('');
+
+/* Análisis acústico */
+function pitchOf(x,sr){const n=x.length,minL=Math.floor(sr/2000),maxL=Math.floor(sr/80);let e=0;for(let i=0;i<n;i++)e+=x[i]*x[i];if(e<1e-6)return null;let best=0,bl=0;for(let l=minL;l<=maxL;l++){let s=0;for(let i=0;i+l<n;i++)s+=x[i]*x[i+l];s/=e;if(s>best){best=s;bl=l}}return bl?{f:sr/bl,h:best}:null}
+function analyze(buf){
+ const sr0=buf.sampleRate;let d=buf.getChannelData(0);const max=Math.min(d.length,sr0*30);
+ const step=sr0>32000?2:1,sr=sr0/step,x=new Float32Array(Math.floor(max/step));for(let i=0;i<x.length;i++)x[i]=d[i*step];
+ const F=1024,H=256,rms=[];for(let i=0;i+F<x.length;i+=H){let s=0;for(let j=0;j<F;j++)s+=x[i+j]*x[i+j];rms.push(Math.sqrt(s/F))}
+ const sorted=rms.slice().sort((a,b)=>a-b),mx=sorted[sorted.length-1]||0,med=sorted[Math.floor(sorted.length/2)]||0;
+ const th=Math.max(mx*.18,med*2.5);const segs=[];let st=-1;
+ rms.forEach((v,i)=>{if(v>th&&st<0)st=i;if((v<=th||i===rms.length-1)&&st>=0){if(i-st>=2)segs.push([st,i]);st=-1}});
+ const merged=[];segs.forEach(s=>{const l=merged[merged.length-1];if(l&&(s[0]-l[1])*H/sr<.06)l[1]=s[1];else merged.push(s.slice())});
+ const fr=[];merged.forEach(s=>{for(let i=s[0];i<s[1];i+=2)fr.push(i)});const pick=fr.filter((_,i)=>i%Math.ceil(fr.length/140||1)===0);
+ const ps=[];pick.forEach(i=>{const p=pitchOf(x.subarray(i*H,i*H+F),sr);if(p)ps.push(p)});
+ const fs=ps.map(p=>p.f).sort((a,b)=>a-b),f0=fs.length?fs[Math.floor(fs.length/2)]:0,ton=ps.length?ps.reduce((a,p)=>a+p.h,0)/ps.length:0;
+ const durs=merged.map(s=>(s[1]-s[0])*H/sr),md=durs.length?durs.reduce((a,b)=>a+b,0)/durs.length:0;
+ const gaps=merged.slice(1).map((s,i)=>(s[0]-merged[i][1])*H/sr),gap=gaps.length?gaps.reduce((a,b)=>a+b,0)/gaps.length:null;
+ return{rms,th,mx,n:merged.length,f0,ton,md,gap,len:x.length/sr};
+}
+function interpret(a){
+ if(!a.n)return{k:null,t:'No escuché vocalizaciones claras. Prueba grabar más cerca y con menos ruido de fondo.'};
+ const high=a.f0>650,low=a.f0<420,tonal=a.ton>.55,fast=a.gap!==null&&a.gap<.45,slow=a.gap!==null&&a.gap>.9,longv=a.md>.9;
+ if(longv&&tonal&&a.f0>350)return{k:'soledad',t:'Vocalización larga y tonal, como un aullido o gemido sostenido: suele aparecer cuando busca a su grupo o pide algo con insistencia.'};
+ if(longv&&!tonal&&low)return{k:'amenaza',t:'Sonido grave, largo y áspero, como un gruñido. Revisa el cuerpo: si está rígido es advertencia; si está suelto y meneándose puede ser juego.'};
+ if(low&&!tonal&&fast)return{k:'amenaza',t:'Ladridos graves, ásperos y seguidos: el patrón que los estudios asocian con alerta ante un extraño o advertencia.'};
+ if(low&&!tonal)return{k:'alerta',t:'Ladridos graves y ásperos: típicos de vigilancia o de algo que lo perturba.'};
+ if(high&&tonal&&(slow||a.n<=3))return{k:'soledad',t:'Ladridos agudos, tonales y espaciados: el perfil de los ladridos de aislamiento, cuando se queda solo.'};
+ if(high&&!tonal&&fast)return{k:'juego',t:'Ladridos agudos, cortos y en ráfaga: comunes en juego o excitación positiva.'};
+ if(high&&!tonal)return{k:'alerta',t:'Ladridos agudos y ásperos: la combinación que más llama la atención humana; suele ser alarma o excitación intensa.'};
+ if(a.md<.3)return{k:'demanda',t:'Ladridos cortos de tono medio: frecuentes cuando pide algo (comida, salir, atención).'};
+ return{k:'alerta',t:'Ladridos de tono medio: probablemente alerta o excitación. Combina con lo que ves para afinar.'};
+}
+function drawEnv(c,a){const W=c.clientWidth,Hh=c.clientHeight,dpr=devicePixelRatio||1;c.width=W*dpr;c.height=Hh*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,W,Hh);const cs=getComputedStyle(document.body);const n=a.rms.length,bw=W/n;g.fillStyle=cs.getPropertyValue('--acc')||'#2457e6';a.rms.forEach((v,i)=>{const h=Math.max(1,v/(a.mx||1)*(Hh-6));g.globalAlpha=v>a.th?1:.3;g.fillRect(i*bw,(Hh-h)/2,Math.max(1,bw-.5),h)});g.globalAlpha=1}
+$('#file').addEventListener('change',async e=>{
+ const f=e.target.files[0];if(!f)return;const r=$('#ares');r.classList.add('empty');r.innerHTML='<div class="bubble"><small>Escuchando…</small>Analizando la grabación.</div>';
+ try{const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();const buf=await ac.decodeAudioData(await f.arrayBuffer());
+  setTimeout(()=>{const a=analyze(buf),it=interpret(a);r.classList.remove('empty');const s=it.k?S[it.k]:null;
+   r.innerHTML=`<div class="bubble"><small>Por su sonido, tu perro probablemente dice…</small>${s?'«'+esc(s.p)+'»':'No pude traducirlo'}</div>
+   <p style="margin:0 0 8px">${esc(it.t)}</p>${s?`<p style="margin:0"><b>Qué hacer.</b> ${esc(s.d)}</p>`:''}
+   <div class="kpis"><div class="kpi"><b>${a.f0?Math.round(a.f0)+' Hz':'—'}</b><span>Tono (${a.f0>650?'agudo':a.f0<420&&a.f0?'grave':'medio'})</span></div>
+   <div class="kpi"><b>${Math.round(a.ton*100)}%</b><span>Tonalidad (${a.ton>.55?'limpio':'áspero'})</span></div>
+   <div class="kpi"><b>${a.n}</b><span>Vocalizaciones en ${a.len.toFixed(1)} s</span></div>
+   <div class="kpi"><b>${a.gap===null?'—':a.gap.toFixed(2)+' s'}</b><span>Pausa promedio</span></div></div>
+   <div class="fig"><canvas id="env" aria-label="Forma de la grabación"></canvas></div>
+   <div class="warn">El sonido solo da una pista. Ve a «Conducta y contexto» y marca lo que viste para una lectura más completa.</div>`;
+   drawEnv($('#env'),a);try{ac.close()}catch(_){}},30)}
+ catch(err){r.innerHTML='<div class="bubble"><small>Ups</small>No pude abrir ese archivo.</div><p class="note">Prueba con un audio .m4a, .mp3 o .wav, o un video .mp4.</p>'}
+});
+}
+</script>
+</body>
+</html>
